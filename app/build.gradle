@@ -1,8 +1,25 @@
 plugins { id 'com.android.application' }
+def ksFile = System.getenv('KEYSTORE_FILE')
 android {
     namespace 'app.riseon'
-    compileSdk 34
-    defaultConfig { applicationId 'app.riseon'; minSdk 24; targetSdk 34; versionCode 1; versionName '0.1' }
+    compileSdk 36
+    defaultConfig { applicationId 'app.riseon'; minSdk 24; targetSdk 36; versionCode (System.getenv('VERSION_CODE') ?: '2').toInteger(); versionName '0.3' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    if (ksFile) {
+        signingConfigs {
+            upload {
+                storeFile file(ksFile)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'riseon'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile) signingConfig signingConfigs.upload
+        }
+    }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.11.0' }

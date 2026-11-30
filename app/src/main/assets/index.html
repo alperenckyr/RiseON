@@ -456,7 +456,7 @@ function drawProfile(){
  <input id="ww" type="range" min="40" max="150" value="${P.w}">
  <div style="font-size:14px;font-weight:600;margin:14px 0 8px">Kas düzeyi</div>
  <div class="seg" id="pmus">${['Başlangıç','Orta','İleri'].map((n,i)=>`<button data-a="pmus" data-v="${i}" class="${P.muscle===i?'on':''}">${n}</button>`).join('')}</div>
- <button class="primary" style="margin-top:18px" data-a="psave">Kaydet</button><div class="muted" style="margin-top:14px;text-align:center">Hesap: ${S.user?esc(S.user.name):'-'}</div><button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="logout">Çıkış yap</button></div></div>`;
+ <button class="primary" style="margin-top:18px" data-a="psave">Kaydet</button><div class="muted" style="margin-top:14px;text-align:center">Hesap: ${S.user?esc(S.user.name):'-'}</div><button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="logout">Çıkış yap</button>${S.user&&S.user.p!=='guest'?`<button class="ghost" style="width:100%;margin-top:6px;color:#9AA0AD;font-size:13px" data-a="delacc">${S.delArm&&Date.now()-S.delArm<6000?'Emin misin? Silmek için tekrar dokun':'Hesabımı ve verilerimi sil'}</button>`:''}</div></div>`;
  $('sheet').hidden=false;
 }
 
@@ -938,6 +938,8 @@ document.addEventListener('click',e=>{
    if(st==='y')checkForgive();renderCoach();toast(S.coachMsg,()=>{if(old)S.meals[key]=old;else delete S.meals[key];S.miss=om;S.coachMsg=omsg;S.sulk=osk;setFab();renderCoach()});break}
   case 'login':if(v!=='guest'&&RISEON_SB){if(NB&&NB.openBrowser){NB.openBrowser(RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent('riseon://giris'));break}const rt=location.href.split('#')[0];location.href=RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent(rt);break}S.user={p:v,name:v==='guest'?'Misafir':'Demo ('+({google:'Google',facebook:'Facebook',apple:'Apple'}[v])+')'};try{localStorage.setItem('riseon_user',JSON.stringify(S.user))}catch(e){}$('login').hidden=true;toast('Hoş geldin, '+S.user.name);break;
   case 'lemail':emailAuth(v);break;
+  case 'delacc':{if(!(S.delArm&&Date.now()-S.delArm<6000)){S.delArm=Date.now();openProfile();break}
+   (async()=>{const t=await sbTok();try{const r=await fetch(RISEON_API+'/delete-account',{method:'POST',headers:{authorization:'Bearer '+(t||''),apikey:RISEON_ANON,'content-type':'application/json'},body:'{}'});if(!r.ok)throw 0;S.user=null;S.pro=false;try{localStorage.removeItem('riseon_user')}catch(e){}$('sheet').hidden=true;toast('Hesabın silindi');drawLogin()}catch(e){toast('Silinemedi. İnterneti kontrol et ya da destekle iletişime geç.')}})();break}
   case 'logout':S.user=null;S.pro=false;try{localStorage.removeItem('riseon_user')}catch(e){}$('sheet').hidden=true;drawLogin();break;
   case 'chat':openChat();break;
   case 'chatclose':$('chat').hidden=true;break;
