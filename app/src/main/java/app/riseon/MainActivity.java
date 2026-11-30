@@ -1,0 +1,200 @@
+package app.riseon;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AppOpsManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Process;
+import android.provider.Settings;
+import android.view.WindowManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.webkit.WebViewAssetLoader;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+    private WebView wv;
+    private SharedPreferences sp;
+
+    public class Bridge {
+        @JavascriptInterface
+        public void configure(String json) {
+            try {
+                sp.edit().putString("cfg", json).apply();
+                JSONObject o = new JSONObject(json);
+                JSONObject soc = o.optJSONObject("soc");
+                JSONObject water = o.optJSONObject("water");
+                boolean on = (soc != null && soc.optBoolean("on", false)) || (water != null && water.optBoolean("on", false));
+                Intent svc = new Intent(MainActivity.this, GuardService.class);
+                if (on) {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        startForegroundService(svc);
+                    } else {
+                        startService(svc);
+                    }
+                } else {
+                    stopService(svc);
+                }
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+
+        @JavascriptInterface
+        public String status() {
+            boolean usage = false;
+            try {
+                AppOpsManager aom = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
+                int m = aom.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), getPackageName());
+                usage = (m == AppOpsManager.MODE_ALLOWED);
+            } catch (Exception e) {
+                usage = false;
+            }
+            boolean overlay = true;
+            if (Build.VERSION.SDK_INT >= 23) {
+                overlay = Settings.canDrawOverlays(MainActivity.this);
+            }
+            return "{\"native\":true,\"usage\":" + usage + ",\"overlay\":" + overlay + ",\"locked\":" + sp.getBoolean("locked", false) + "}";
+        }
+
+        @JavascriptInterface
+        public boolean isLocked() {
+            return sp.getBoolean("locked", false);
+        }
+
+        @JavascriptInterface
+        public void unlockSocial() {
+            sp.edit().putBoolean("locked", false).putLong("used", 0).apply();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    moveTaskToBack(true);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUsageSettings() {
+            Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        }
+
+        @JavascriptInterface
+        public void openOverlaySettings() {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        }
+
+        @JavascriptInterface
+        public void requestNotif() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        sp = getSharedPreferences("rise", Context.MODE_PRIVATE);
+        getWindow().setStatusBarColor(Color.parseColor("#0B0C10"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0B0C10"));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+        }
+        wv = new WebView(this);
+        wv.setBackgroundColor(Color.parseColor("#0B0C10"));
+        setContentView(wv);
+        WebSettings s = wv.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);
+        wv.addJavascriptInterface(new Bridge(), "RiseonNative");
+        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return loader.shouldInterceptRequest(r.getUrl());
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                checkLock();
+            }
+        });
+        wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        req.grant(req.getResources());
+                    }
+                });
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                cb.invoke(origin, true, false);
+            }
+        });
+        wv.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+    }
+
+    private void checkLock() {
+        if (wv != null) {
+            wv.evaluateJavascript("window.__lockCheck&&window.__lockCheck()", null);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        checkLock();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkLock();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (sp.getBoolean("locked", false)) {
+            return;
+        }
+        if (wv != null && wv.canGoBack()) {
+            wv.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+}
