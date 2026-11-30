@@ -102,6 +102,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void scheduleAlarm(String json) {
+            sp.edit().putString("alarmcfg", json).apply();
+            Alarms.reschedule(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openBrowser(String url) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+            }
+        }
+
+        @JavascriptInterface
         public void requestNotif() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -146,6 +162,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 checkLock();
+                pageReady = true;
+                runPending();
             }
         });
         wv.setWebChromeClient(new WebChromeClient() {
@@ -164,7 +182,43 @@ public class MainActivity extends Activity {
                 cb.invoke(origin, true, false);
             }
         });
+        handleIntent(getIntent());
         wv.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        Alarms.reschedule(this);
+    }
+
+    private boolean pageReady = false;
+    private boolean pendingRing = false;
+    private String pendingHash = null;
+
+    private void handleIntent(Intent it) {
+        if (it == null) return;
+        if (it.getBooleanExtra("alarm", false)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                    | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            it.removeExtra("alarm");
+            pendingRing = true;
+        }
+        Uri d = it.getData();
+        if (d != null && "riseon".equals(d.getScheme()) && d.getFragment() != null) {
+            pendingHash = d.getFragment();
+            it.setData(null);
+        }
+        runPending();
+    }
+
+    private void runPending() {
+        if (!pageReady || wv == null) return;
+        if (pendingRing) {
+            pendingRing = false;
+            wv.evaluateJavascript("window.__alarmRing&&window.__alarmRing()", null);
+        }
+        if (pendingHash != null) {
+            String h = pendingHash.replace("\\", "").replace("'", "");
+            pendingHash = null;
+            wv.evaluateJavascript("window.__sbHash&&window.__sbHash('" + h + "')", null);
+        }
     }
 
     private void checkLock() {
@@ -178,6 +232,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         checkLock();
+        handleIntent(intent);
     }
 
     @Override
