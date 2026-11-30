@@ -1,9 +1,10 @@
 plugins { id 'com.android.application' }
 def ksFile = System.getenv('KEYSTORE_FILE')
+def vCode = Integer.parseInt(System.getenv('VERSION_CODE') ?: '2')
 android {
     namespace 'app.riseon'
     compileSdk 36
-    defaultConfig { applicationId 'app.riseon'; minSdk 24; targetSdk 36; versionCode (System.getenv('VERSION_CODE') ?: '2').toInteger(); versionName '0.3' }
+    defaultConfig { applicationId 'app.riseon'; minSdk 24; targetSdk 36; versionCode = vCode; versionName '0.3' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     if (ksFile) {
         signingConfigs {
