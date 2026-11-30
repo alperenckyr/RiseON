@@ -138,6 +138,10 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.parseColor("#0B0C10"));
         getWindow().setNavigationBarColor(Color.parseColor("#0B0C10"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor("#0B0C10")));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION}, 1);
@@ -148,7 +152,12 @@ public class MainActivity extends Activity {
         wv.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
             @Override
             public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets in) {
-                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                int l = in.getSystemWindowInsetLeft(), t = in.getSystemWindowInsetTop(), r = in.getSystemWindowInsetRight(), bt = in.getSystemWindowInsetBottom();
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i2 = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    l = i2.left; t = i2.top; r = i2.right; bt = i2.bottom;
+                }
+                v.setPadding(l, t, r, bt);
                 return in;
             }
         });
