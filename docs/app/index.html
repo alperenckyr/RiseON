@@ -458,7 +458,7 @@ function drawProfile(){
  <input id="ww" type="range" min="40" max="150" value="${P.w}">
  <div style="font-size:14px;font-weight:600;margin:14px 0 8px">Kas düzeyi</div>
  <div class="seg" id="pmus">${['Başlangıç','Orta','İleri'].map((n,i)=>`<button data-a="pmus" data-v="${i}" class="${P.muscle===i?'on':''}">${n}</button>`).join('')}</div>
- <button class="primary" style="margin-top:18px" data-a="psave">Kaydet</button><div class="muted" style="margin-top:14px;text-align:center">Hesap: ${S.user?esc(S.user.name):'-'}</div><button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="logout">Çıkış yap</button>${S.user&&S.user.p!=='guest'?`<button class="ghost" style="width:100%;margin-top:6px;color:#9AA0AD;font-size:13px" data-a="delacc">${S.delArm&&Date.now()-S.delArm<6000?'Emin misin? Silmek için tekrar dokun':'Hesabımı ve verilerimi sil'}</button>`:''}</div></div>`;
+ <button class="primary" style="margin-top:18px" data-a="psave">Kaydet</button><div class="muted" style="margin-top:14px;text-align:center">Hesap: ${S.user?esc(S.user.name):'-'}</div><div class="muted" style="text-align:center;font-size:12px;margin-top:2px">${S.user&&S.user.id?esc(S.user.email||'')+' · '+(S.pro?'Pro aktif':'Pro yok')+(S.proErr?' · '+esc(S.proErr):''):'Misafir'}</div><button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="logout">Çıkış yap</button>${S.user&&S.user.p!=='guest'?`<button class="ghost" style="width:100%;margin-top:6px;color:#9AA0AD;font-size:13px" data-a="delacc">${S.delArm&&Date.now()-S.delArm<6000?'Emin misin? Silmek için tekrar dokun':'Hesabımı ve verilerimi sil'}</button>`:''}</div></div>`;
  $('sheet').hidden=false;
 }
 
@@ -756,7 +756,7 @@ const FLAGS={tr:'🇹🇷',en:'🇬🇧',ar:'🇸🇦',es:'🇪🇸',de:'🇩�
 const WEL={tr:"RiseON'a hoş geldin",en:'Welcome to RiseON',ar:'مرحباً بك في RiseON',es:'Bienvenido a RiseON',de:'Willkommen bei RiseON',fr:'Bienvenue sur RiseON',ru:'Добро пожаловать в RiseON'};
 const SEL={tr:'Dil seç',en:'Select language',ar:'اختر اللغة',es:'Elige idioma',de:'Sprache wählen',fr:'Choisis la langue',ru:'Выбери язык'};
 async function nickFree(n){try{const r=await fetch(RISEON_SB+'/rest/v1/rpc/nick_available',{method:'POST',headers:{'content-type':'application/json',apikey:RISEON_ANON,authorization:'Bearer '+RISEON_ANON},body:JSON.stringify({n})});if(!r.ok)return null;return await r.json()}catch(e){return null}}
-function onbStart(){S.ob={step:0,nick:S.set.nick||'',sex:S.sex||'m',age:S.age||25,h:S.h||175,w:S.w||75,err:''};drawOnb()}
+function onbStart(st){S.ob={step:st||0,nick:S.set.nick||'',sex:S.sex||'m',age:S.age||25,h:S.h||175,w:S.w||75,err:''};drawOnb()}
 function drawOnb(){
  const o=S.ob,st=o.step,L=S.set.lang||'tr',dots=[1,2,3,4,5].map(i=>`<span style="width:8px;height:8px;border-radius:50%;background:${i<=st?'#FF5A36':'#2A2E3A'};display:inline-block;margin:0 3px"></span>`).join('');
  const big=(id,v,u,mn,mx)=>`<div class="sg" style="font-size:56px;font-weight:700;margin:6px 0"><span id="${id}v">${v}</span><span style="font-size:20px;color:#9AA0AD"> ${u}</span></div><input id="${id}" data-x="onbr" data-v="${id}" type="range" min="${mn}" max="${mx}" value="${v}" style="width:100%">`;
@@ -786,9 +786,10 @@ async function onbNext(){
   const e=$('oerr');if(e)e.textContent='Kontrol ediliyor...';
   const f=await nickFree(n);if(f===false){o.err='Bu kullanıcı adı alınmış, başka bir tane dene.';drawOnb();return}
  }
+ if(o.step===0){S.set.langok=1;saveSet();$('onb').hidden=true;S.ob=null;if(!S.user)drawLogin();else if(!S.set.onb)onbStart(1);return}
  if(o.step<5){o.step++;drawOnb();return}
  S.sex=o.sex;S.age=o.age;S.h=o.h;S.w=o.w;S.set.nick=o.nick;S.set.onb=1;save();try{saveSet()}catch(e){}buildBody();drawHead();
- $('onb').hidden=true;S.ob=null;if(S.user&&S.user.id)syncProfile();else if(!S.user)drawLogin();
+ $('onb').hidden=true;S.ob=null;if(S.user&&S.user.id)syncProfile();
 }
 async function syncProfile(){
  const t=await sbTok();if(!t||!S.user||!S.user.id)return;
@@ -808,8 +809,8 @@ async function refreshPro(){
 }
 async function setSession(j){
  const u=j.user||{},m=u.user_metadata||{};
- S.user={p:(u.app_metadata&&u.app_metadata.provider)||'email',id:u.id,name:m.full_name||m.name||(u.email||'').split('@')[0]||'Sporcu',token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,pro:false};
- persistUser();const lg=$('login');if(lg)lg.hidden=true;toast('Hoş geldin, '+S.user.name);await refreshPro();if(S.set.onb&&S.set.nick)syncProfile();
+ S.user={p:(u.app_metadata&&u.app_metadata.provider)||'email',id:u.id,email:u.email||'',name:m.full_name||m.name||(u.email||'').split('@')[0]||'Sporcu',token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,pro:false};
+ persistUser();const lg=$('login');if(lg)lg.hidden=true;toast('Hoş geldin, '+S.user.name);await refreshPro();if(!S.set.onb)onbStart(1);else if(S.set.nick)syncProfile();
 }
 async function emailAuth(mode){
  const em=(($('lem')||{}).value||'').trim(),pw=($('lpw')||{}).value||'',er=$('lerr');
@@ -989,7 +990,7 @@ document.addEventListener('click',e=>{
    S.meals[key]=st;
    if(st==='n'){missUp();if(!S.sulk)S.coachMsg=pick(MEALSKIP[S.level])}else{if(!S.sulk){S.coachMsg=pick(MEALOK);S.miss=Math.max(0,S.miss-1)}}
    if(st==='y')checkForgive();renderCoach();toast(S.coachMsg,()=>{if(old)S.meals[key]=old;else delete S.meals[key];S.miss=om;S.coachMsg=omsg;S.sulk=osk;setFab();renderCoach()});break}
-  case 'login':if(v!=='guest'&&RISEON_SB){if(NB&&NB.openBrowser){NB.openBrowser(RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent('riseon://giris'));break}const rt=location.href.split('#')[0];location.href=RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent(rt);break}S.user={p:v,name:v==='guest'?'Misafir':'Demo ('+({google:'Google',facebook:'Facebook',apple:'Apple'}[v])+')'};try{localStorage.setItem('riseon_user',JSON.stringify(S.user))}catch(e){}$('login').hidden=true;toast('Hoş geldin, '+S.user.name);break;
+  case 'login':if(v!=='guest'&&RISEON_SB){if(NB&&NB.openBrowser){NB.openBrowser(RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent('riseon://giris'));break}const rt=location.href.split('#')[0];location.href=RISEON_SB+'/auth/v1/authorize?provider='+v+'&redirect_to='+encodeURIComponent(rt);break}S.user={p:v,name:v==='guest'?'Misafir':'Demo ('+({google:'Google',facebook:'Facebook',apple:'Apple'}[v])+')'};try{localStorage.setItem('riseon_user',JSON.stringify(S.user))}catch(e){}$('login').hidden=true;toast('Hoş geldin, '+S.user.name);if(!S.set.onb)onbStart(1);break;
   case 'lemail':emailAuth(v);break;
   case 'onblang':S.set.lang=v;saveSet();applyLang();drawOnb();break
   case 'onbnext':onbNext();break;
@@ -1288,7 +1289,7 @@ document.addEventListener('change',e=>{if(e.target.id==='xl'){S.set.lang=e.targe
 xlObs.observe(document.getElementById('app'),{childList:true,subtree:true,characterData:true});
 
 (function(){const d=document.createElement('div');d.id='splash';const w=document.querySelector('.wm-d');d.innerHTML=(w?'<img src="'+w.src+'">':'<b style="font-size:40px;color:#fff">RiseOn</b>')+'<i></i>';document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),1300);setTimeout(()=>d.remove(),1850)})();
-load();fixSet();applyTheme();drawHead();applyLang();pushNative();loadUser();S.pro=!!(S.user&&S.user.pro);sbReturn();refreshPro();if(!S.set.onb)onbStart();else if(!S.user)drawLogin();setFab();$('chat').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci')sendChat()});refreshRegion();initScene();
+load();fixSet();applyTheme();drawHead();applyLang();pushNative();loadUser();S.pro=!!(S.user&&S.user.pro);sbReturn();refreshPro();if(!S.set.langok&&!S.set.onb)onbStart();else if(!S.user)drawLogin();else if(!S.set.onb)onbStart(1);setFab();$('chat').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci')sendChat()});refreshRegion();initScene();
 </script>
 </body>
 </html>

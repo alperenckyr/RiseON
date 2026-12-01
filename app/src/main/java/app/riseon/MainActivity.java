@@ -148,8 +148,12 @@ public class MainActivity extends Activity {
         }
         wv = new WebView(this);
         wv.setBackgroundColor(Color.parseColor("#0B0C10"));
-        setContentView(wv);
-        wv.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+        final android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#0B0C10"));
+        root.addView(wv, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
             @Override
             public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets in) {
                 int l = in.getSystemWindowInsetLeft(), t = in.getSystemWindowInsetTop(), r = in.getSystemWindowInsetRight(), bt = in.getSystemWindowInsetBottom();
