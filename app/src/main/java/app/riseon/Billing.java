@@ -19,7 +19,7 @@ public class Billing implements PurchasesUpdatedListener {
         act = a; wv = w;
         bc = BillingClient.newBuilder(a).setListener(this)
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
-                .enableAutoServiceReconnection().build();
+                .build();
     }
 
     private void js(final String code) {
@@ -41,8 +41,7 @@ public class Billing implements PurchasesUpdatedListener {
         List<QueryProductDetailsParams.Product> l = new ArrayList<>();
         l.add(QueryProductDetailsParams.Product.newBuilder().setProductId(PRODUCT).setProductType(BillingClient.ProductType.SUBS).build());
         bc.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(l).build(), new ProductDetailsResponseListener() {
-            public void onProductDetailsResponse(BillingResult r, QueryProductDetailsResult q) {
-                List<ProductDetails> d = q.getProductDetailsList();
+            public void onProductDetailsResponse(BillingResult r, List<ProductDetails> d) {
                 if (r.getResponseCode() == BillingClient.BillingResponseCode.OK && d != null && !d.isEmpty()) {
                     details = d.get(0);
                     if (then != null) then.run();
