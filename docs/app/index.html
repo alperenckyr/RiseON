@@ -1092,9 +1092,10 @@ function bestVoice(L){
  return pool.sort((a,b)=>sc(b)-sc(a))[0];
 }
 let __aud=null,__spk=0;
+const AI_VOICE=false; /* ElevenLabs sesi sonraki sürümde: true yap + ELEVEN_API_KEY ekle */
 function stopSpeak(){__spk++;try{if(__aud){__aud.pause();__aud=null}}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 async function speakPro(t){
- const my=++__spk;if(!S.pro||!navigator.onLine)return false;const tok=await sbTok();if(!tok)return false;
+ const my=++__spk;if(!AI_VOICE||!S.pro||!navigator.onLine)return false;const tok=await sbTok();if(!tok)return false;
  const clean=String(t).replace(/\.\.\.$/,'').replace(/[*_#`]/g,'').trim().slice(0,380);if(!clean)return false;
  try{
   const r=await fetch(RISEON_API+'/tts',{method:'POST',headers:{'content-type':'application/json',apikey:RISEON_ANON,authorization:'Bearer '+tok},body:JSON.stringify({text:clean})});
