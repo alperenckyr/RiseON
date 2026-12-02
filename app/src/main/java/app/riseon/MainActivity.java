@@ -33,6 +33,8 @@ public class MainActivity extends Activity {
     private SharedPreferences sp;
 
     public class Bridge {
+        @JavascriptInterface public void stopRing() { RingService.stop(MainActivity.this); }
+        @JavascriptInterface public boolean isRinging() { return RingService.ringing; }
         @JavascriptInterface public void buy(String plan) { if (billing != null) billing.buy(plan); }
         @JavascriptInterface public void prices() { if (billing != null) billing.prices(); }
         @JavascriptInterface public void restore() { if (billing != null) billing.restore(); }

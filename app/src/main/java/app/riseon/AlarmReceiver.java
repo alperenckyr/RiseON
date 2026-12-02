@@ -41,28 +41,25 @@ public class AlarmReceiver extends BroadcastReceiver {
         a.enableVibration(true);
         a.setBypassDnd(true);
         nm.createNotificationChannel(a);
+        NotificationChannel g = new NotificationChannel("riseon_ring", "Alarm çalıyor", NotificationManager.IMPORTANCE_HIGH);
+        g.setSound(null, null);
+        g.enableVibration(false);
+        g.setBypassDnd(true);
+        nm.createNotificationChannel(g);
         NotificationChannel r = new NotificationChannel("riseon_remind", "Hatırlatmalar", NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(r);
     }
 
     void ring(Context c) {
         channels(c);
-        Intent open = new Intent(c, MainActivity.class);
-        open.putExtra("alarm", true);
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = builder(c, "riseon_alarm")
-                .setSmallIcon(c.getApplicationInfo().icon)
-                .setContentTitle("RiseOn alarm")
-                .setContentText("Kalk! Görevini yap, alarm kapansın.")
-                .setCategory(Notification.CATEGORY_ALARM)
-                .setPriority(Notification.PRIORITY_MAX)
-                .setFullScreenIntent(pi, true)
-                .setContentIntent(pi)
-                .setAutoCancel(true)
-                .build();
-        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(1001, n);
         try {
+            RingService.start(c);
+        } catch (Exception e) {
+        }
+        try {
+            Intent open = new Intent(c, MainActivity.class);
+            open.putExtra("alarm", true);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             c.startActivity(open);
         } catch (Exception e) {
         }

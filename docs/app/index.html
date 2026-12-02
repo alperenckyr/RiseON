@@ -14,12 +14,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#050608}
+html,body{margin:0;height:100%;width:100%;background:#050608;overflow:hidden}body{position:fixed;inset:0}
 body{font-family:Inter,system-ui,sans-serif;color:#F2F3F5;display:flex;justify-content:center}
 button{font-family:inherit;cursor:pointer;border:0;padding:0;color:inherit;background:none}
 button:focus-visible,input:focus-visible{outline:2px solid #FF5A36;outline-offset:2px}
 h1,h2,h3,.sg{font-family:'Space Grotesk',sans-serif}
-#app{width:100%;max-width:430px;height:100vh;height:100dvh;background:#0B0C10;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#app{width:100%;max-width:430px;min-width:0;height:100vh;height:100dvh;background:#0B0C10;display:flex;flex-direction:column;position:relative;overflow:hidden}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 6px}
 .logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:21px}.logo b{font-style:italic;background:linear-gradient(180deg,#FFCD46,#FF4024);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .pro-btn{border:1px solid #FF5A36;color:#FF5A36;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;min-height:34px}
@@ -49,6 +49,7 @@ input[type=range]{width:100%;accent-color:#FF5A36}
 .tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px}
 .free{background:#1F3A2C;color:#7EE0A8}.lock{background:#3A2218;color:#FF8A6B}.donec{background:#FF5A36;color:#121212}
 .time{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:64px;line-height:1;text-align:center}
+.wheel{position:relative;display:flex;justify-content:center;align-items:center;height:176px;gap:4px}.wcol{height:176px;width:90px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;text-align:center;padding:66px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);overscroll-behavior:contain}.wcol::-webkit-scrollbar{display:none}.wcol div{height:44px;line-height:44px;font-size:32px;font-weight:700;scroll-snap-align:center;font-family:"Space Grotesk",system-ui,sans-serif}.wsep{font-size:32px;font-weight:700;color:#FF5A36}.wband{position:absolute;left:12%;right:12%;top:66px;height:44px;border-top:1px solid #2A2E3A;border-bottom:1px solid #2A2E3A;pointer-events:none}
 .step{width:48px;height:48px;border-radius:50%;background:#0B0C10;font-size:22px;font-weight:700}
 .widget{border-radius:22px;padding:16px;background:linear-gradient(135deg,#2A1610,#15171E);border:1px solid #3A2218}
 .widget .t{font-size:11px;letter-spacing:.8px;color:#FF8A6B;font-weight:700}
@@ -315,21 +316,22 @@ const misNames=()=>Object.keys(MISS).filter(k=>S.alarm.mis[k]).map(k=>MISS[k]);
 function renderAlarm(){
  const A=S.alarm,mn=misNames(),dn=DAYS.filter((d,i)=>A.days[i]);
  const sum=!S.saved?'Henüz kaydedilmedi':(A.on?`Kurulu · ${dn.length===7?'Her gün':dn.join(' ')} · ${mn.length?mn.length+' görev':'görevsiz'}`:'Kapalı');
- $('t-alarm').innerHTML=`<div class="title">Alarm</div><div class="muted" style="margin-bottom:12px">${sum}</div>
- <div class="card"><div class="time" style="${A.on?'':'opacity:.4'}">${pad(A.h)}:${pad(A.m)}</div>
- <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px"><button class="step" data-a="th" data-v="-1" aria-label="Saat azalt">−</button><span class="muted">saat</span><button class="step" data-a="th" data-v="1" aria-label="Saat artır">+</button><span style="width:12px"></span><button class="step" data-a="tm" data-v="-5" aria-label="Dakika azalt">−</button><span class="muted">dk</span><button class="step" data-a="tm" data-v="5" aria-label="Dakika artır">+</button></div>
+ $('t-alarm').innerHTML=`<div class="title">Alarm</div><div class="muted" id="asum" style="margin-bottom:12px">${sum}</div>
+ <div class="card"><div class="wheel nosw" style="${A.on?'':'opacity:.4'}"><div class="wcol" id="wcH">${Array.from({length:24},(_,i)=>`<div>${pad(i)}</div>`).join('')}</div><div class="wsep">:</div><div class="wcol" id="wcM">${Array.from({length:60},(_,i)=>`<div>${pad(i)}</div>`).join('')}</div><div class="wband"></div></div>
  <div class="seg" style="margin-top:14px"><button class="${A.on?'on':''}" data-a="aon" data-v="1">Açık</button><button class="${A.on?'':'on'}" data-a="aon" data-v="0">Kapalı</button></div></div>
  <div class="card"><div style="font-size:14px;margin-bottom:8px;font-weight:600">Günler</div><div class="row">${DAYS.map((d,i)=>`<button class="chip ${A.days[i]?'on':''}" style="min-width:44px;padding:10px 0;text-align:center" data-a="day" data-v="${i}">${d}</button>`).join('')}</div></div>
  <div class="card"><div style="font-size:14px;margin-bottom:4px;font-weight:600">Uyanma görevleri</div><div class="muted" style="margin-bottom:10px">${mn.length?'Seçili görevler sırayla gelir.':'Görev seçmezsen alarm normal çalar ve tek dokunuşla kapanır.'}</div><div class="row">${Object.keys(MISS).map(k=>`<button class="chip ${A.mis[k]?'on':''}" data-a="mis" data-v="${k}">${MISS[k]}</button>`).join('')}</div></div>
  <div class="card"><div style="font-size:14px;margin-bottom:8px;font-weight:600">Koç sertliği</div>${levels()}</div>
  <div style="display:flex;gap:10px"><button class="ghost" style="flex:1" data-a="save">Kaydet</button><button class="primary" style="flex:1" data-a="test">Şimdi test et</button></div>`;
+ const wh=(id,key,max)=>{const e=$(id);if(!e)return;e.scrollTop=A[key]*44;let t;e.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const v=Math.max(0,Math.min(max,Math.round(e.scrollTop/44)));if(A[key]!==v){A[key]=v;S.saved=false;const a=$('asum');if(a)a.textContent=tr$('Henüz kaydedilmedi')}},90)},{passive:true})};
+ wh('wcH','h',23);wh('wcM','m',59);
 }
 function renderTrain(){
  const list=LIB[S.region][S.place];
  $('t-train').innerHTML=`<div class="title">${REG[S.region]} antrenmanı</div><div class="muted" style="margin-bottom:10px">Bugün tamamlanan: <b style="color:#F2F3F5">${S.done}</b> hareket${S.pro?'':(S.place==='gym'?' · salon programı Pro':' · ilk 2 hareket ücretsiz')}</div>${wkBanner()}
  <div class="seg" style="margin-bottom:10px"><button class="${S.place==='home'?'on':''}" data-a="place" data-v="home">Evde</button><button class="${S.place==='gym'?'on':''}" data-a="place" data-v="gym">Salonda</button></div>
  <div class="row" style="margin-bottom:12px">${Object.keys(REG).map(k=>`<button class="chip ${k===S.region?'on':''}" data-a="region" data-v="${k}">${REG[k]}</button>`).join('')}</div>
- ${list.map((e,i)=>{const lk=!S.pro&&(S.place==='gym'||i>=2),dn=S.completed[S.place+e[0]];return `<button class="ex" data-a="ex" data-v="${i}"><span><span style="font-size:15px;font-weight:600">${e[0]}</span><br><span class="muted">${e[1]} set × ${e[2]}</span></span><span class="tag ${dn?'donec':lk?'lock':'free'}">${dn?'Tamam':lk?'Pro':'Ücretsiz'}</span></button>`}).join('')}
+ ${list.map((e,i)=>{const lk=!S.pro&&i>=2,dn=S.completed[S.place+e[0]];return `<button class="ex" data-a="ex" data-v="${i}"><span><span style="font-size:15px;font-weight:600">${e[0]}</span><br><span class="muted">${e[1]} set × ${e[2]}</span></span><span class="tag ${dn?'donec':lk?'lock':'free'}">${dn?'Tamam':lk?'Pro':'Ücretsiz'}</span></button>`}).join('')}
  ${S.pro?'':'<button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="pro">Kalan hareketleri Pro ile aç</button>'}${musicCard()}`;
 }
 const YN=[['e','Evet'],['h','Hayır'],['b','Bazen']];
@@ -522,7 +524,7 @@ function exAnim(name){
 /* ---------- sheet'ler ---------- */
 function openEx(i){
  const e=LIB[S.region][S.place][i];
- if(!S.pro&&(S.place==='gym'||i>=2)){openPro();return}
+ if(!S.pro&&i>=2){openPro();return}
  S.cur={key:S.place+e[0],name:e[0],sets:e[1],reps:e[2],tip:e[3],got:0,done:!!S.completed[S.place+e[0]]};
  if(S.cur.done)S.cur.got=S.cur.sets;
  if(!S.wk.on||!S.wk.run)wkStart();
@@ -560,7 +562,7 @@ function openWeek(){
  ${S.pro?'':'<button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="pro">Tüm haftayı Pro ile aç</button>'}</div></div>`;
  $('sheet').hidden=false;
 }
-S.prices={aylik:'400 ₺',yillik:'3.499 ₺'};S.plan='yillik';
+S.prices=/^tr\b/i.test(navigator.language||'')?{aylik:'400 ₺',yillik:'3.499 ₺'}:{aylik:'…',yillik:'…'};S.plan='yillik';
 function openPro(){
  try{NB&&NB.prices&&NB.prices()}catch(e){}
  const card=(k,l)=>`<div class="card" data-a="plan" data-v="${k}" style="flex:1;margin:0;background:#0B0C10;${S.plan===k?'border:1px solid #FF5A36':''}"><div class="muted" style="${S.plan===k?'color:#FF5A36':''}">${l}</div><div class="sg" style="font-size:26px;font-weight:700">${esc(S.prices[k])}</div></div>`;
@@ -582,7 +584,7 @@ window.__bought=async o=>{
 };
 /* ---------- alarm akışı ---------- */
 let flow=null,beep=null,actx=null;
-function startBeep(){stopBeep();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,800]);navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});actx=actx||new (window.AudioContext||window.webkitAudioContext)();let on=false;beep=setInterval(()=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=on?880:660;on=!on;g.gain.value=.03+.3*VOL();o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.18)},350)}catch(e){}}
+function startBeep(){stopBeep();try{if(NB&&NB.isRinging&&NB.isRinging())return}catch(e){}try{navigator.vibrate&&navigator.vibrate([400,200,400,200,800]);navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});actx=actx||new (window.AudioContext||window.webkitAudioContext)();let on=false;beep=setInterval(()=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=on?880:660;on=!on;g.gain.value=.03+.3*VOL();o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.18)},350)}catch(e){}}
 function stopBeep(){clearInterval(beep);beep=null}
 function startAlarm(real,check){
  if(flow)return;
@@ -592,7 +594,7 @@ function startAlarm(real,check){
  flow={q,i:0,n:0,phase:'ring',real:!!real,check:!!check,mc:0,last:0};newMath();startBeep();setTab('alarm');drawFlow();
 }
 function newMath(){const a=6+Math.floor(Math.random()*14),b=3+Math.floor(Math.random()*7),ans=a*b,o=[ans,ans+10,ans-7].sort(()=>Math.random()-.5);flow.math={a,b,ans,o,msg:''}}
-function endFlow(){sqStop(true);stopBeep();$('ov').hidden=true;flow=null}
+function endFlow(){sqStop(true);stopBeep();try{NB&&NB.stopRing&&NB.stopRing()}catch(e){}$('ov').hidden=true;flow=null}
 function drawFlow(){
  const ov=$('ov'),f=flow;ov.hidden=false;
  const t=pad(S.alarm.h)+':'+pad(S.alarm.m);
@@ -612,7 +614,7 @@ function drawFlow(){
  else if(m.t==='count'){const pct=Math.min(100,f.n/m.target*100);ov.innerHTML=`<div class="ov">${head}<h2 style="font-size:26px;margin:0">${m.target} ${m.name}</h2><div class="big" style="background:#15171E;border-radius:18px;padding:26px 0">${f.n}</div><div class="progress"><i style="width:${pct}%"></i></div><button class="primary" data-a="cnt">${m.name==='adım'?'+10 adım':m.name[0].toUpperCase()+m.name.slice(1)+' yaptım'}</button><div class="muted">${S.camMsg&&m.name==='squat'?'Kamera açılamadı ('+S.camMsg+'). Elle sayım modu, hızlı basarsan sayılmaz.':'Gerçek uygulamada kamera/sensör sayar. Burada düğmeyle simüle ediliyor.'}</div></div>`}
  else{ov.innerHTML=`<div class="ov">${head}<h2 style="font-size:26px;margin:0">QR kodu tara</h2><div class="card" style="text-align:center;padding:40px 0;color:#9AA0AD">Banyodaki kodu tara. Yataktan kalkmak zorundasın.</div><button class="primary" data-a="qr">QR'ı tara (simülasyon)</button></div>`}
 }
-function nextMission(){sqStop(true);flow.i++;flow.n=0;if(flow.i>=flow.q.length){flow.phase='done';stopBeep();if(!flow.check){S.streak++;say('yes')}}else if(flow.q[flow.i].t==='math')newMath();drawFlow()}
+function nextMission(){sqStop(true);flow.i++;flow.n=0;if(flow.i>=flow.q.length){flow.phase='done';stopBeep();try{NB&&NB.stopRing&&NB.stopRing()}catch(e){}if(!flow.check){S.streak++;say('yes')}}else if(flow.q[flow.i].t==='math')newMath();drawFlow()}
 
 /* ---------- kardiyo ---------- */
 const RT={kos:'Koşu',yur:'Yürüyüş',bis:'Bisiklet',ip:'İp atlama',jj:'Jumping jack',burp:'Burpee',diz:'Yüksek diz',mc:'Mountain climber',box:'Gölge boks',hiit:'HIIT'};
@@ -922,7 +924,7 @@ async function musicMake(){
   el.innerHTML=m?`Hazır: <a href="${esc(m[0])}" target="_blank" rel="noopener" style="color:#FF5A36">Spotify'da aç</a>`:esc(t.slice(0,160))}
  catch(e){el.innerHTML=spErr(e)}
 }
-function musicCard(){return `<div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">Müzik · Spotify</div><div class="muted" id="mnow">Çalan şarkıyı görmek için "Çalan şarkı"ya bas.</div><div class="row" style="margin-top:10px"><button class="chip" data-a="mnow">Çalan şarkı</button><button class="chip" data-a="mfind" data-v="yüksek tempolu antrenman çalma listesi">Antrenman müziği</button><button class="chip" data-a="mfind" data-v="koşu için enerjik çalma listesi">Koşu müziği</button><button class="chip" data-a="mmake">Bana liste yap</button></div><div id="mres" style="margin-top:8px;font-size:14px"></div><div class="muted" style="margin-top:8px;font-size:12px">Şarkı değiştirme ve oynat-durdur Spotify uygulamasında yapılır; Spotify bu uygulamaya bu kontrolü vermiyor. Spotify bağlayıcısı Claude hesabında bağlı olmalı.</div></div>`}
+function musicCard(){return '';/* Spotify bu surumde yok */ return `<div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">Müzik · Spotify</div><div class="muted" id="mnow">Çalan şarkıyı görmek için "Çalan şarkı"ya bas.</div><div class="row" style="margin-top:10px"><button class="chip" data-a="mnow">Çalan şarkı</button><button class="chip" data-a="mfind" data-v="yüksek tempolu antrenman çalma listesi">Antrenman müziği</button><button class="chip" data-a="mfind" data-v="koşu için enerjik çalma listesi">Koşu müziği</button><button class="chip" data-a="mmake">Bana liste yap</button></div><div id="mres" style="margin-top:8px;font-size:14px"></div><div class="muted" style="margin-top:8px;font-size:12px">Şarkı değiştirme ve oynat-durdur Spotify uygulamasında yapılır; Spotify bu uygulamaya bu kontrolü vermiyor. Spotify bağlayıcısı Claude hesabında bağlı olmalı.</div></div>`}
 
 /* ---------- alarm zamanlayıcı ---------- */
 function alarmTick(){
@@ -1311,5 +1313,5 @@ xlObs.observe(document.getElementById('app'),{childList:true,subtree:true,charac
 (function(){const d=document.createElement('div');d.id='splash';const w=document.querySelector('.wm-d');d.innerHTML=(w?'<img src="'+w.src+'">':'<b style="font-size:40px;color:#fff">RiseOn</b>')+'<i></i>';document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),1300);setTimeout(()=>d.remove(),1850)})();
 load();fixSet();applyTheme();drawHead();applyLang();pushNative();loadUser();S.pro=!!(S.user&&S.user.pro);sbReturn();refreshPro();if(!S.set.langok&&!S.set.onb)onbStart();else if(!S.user)drawLogin();else if(!S.set.onb)onbStart(1);setFab();$('chat').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci')sendChat()});refreshRegion();initScene();
 </script>
-</body>
+<script>addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});addEventListener('load',()=>scrollTo(0,0))</script></body>
 </html>
