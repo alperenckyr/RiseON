@@ -1,0 +1,3 @@
+-keep class app.riseon.** { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes JavascriptInterface,*Annotation*,SourceFile,LineNumberTable
