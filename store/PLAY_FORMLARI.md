@@ -47,8 +47,8 @@ Kategori: **Fitness / egzersiz**. Tıbbi tanı veya tedavi iddiası yok. Uygulam
 
 ## 5. Abonelik oluşturma (AAB'yi yükledikten sonra)
 Para kazanma → Ürünler → Abonelikler → Abonelik oluştur: Ürün kimliği **riseon_pro**.
-Base plan 1: kimlik **aylik**, her ay, otomatik yenilenir, 149 ₺ (diğer ülkeler ≈ $4.99).
-Base plan 2: kimlik **yillik**, her yıl, 999 ₺ (≈ $29.99). İkisini de **etkinleştir**.
+Base plan 1: kimlik **aylik**, her ay, otomatik yenilenir, 400 ₺ (diğer ülkeler ≈ $4.99).
+Base plan 2: kimlik **yillik**, her yıl, 3.499 ₺ (≈ $29.99). İkisini de **etkinleştir**.
 
 ## 6. Sunucu doğrulama için servis hesabı
 1. Play Console → Kurulum → API erişimi → Google Cloud projesine bağla → Servis hesabı oluştur.

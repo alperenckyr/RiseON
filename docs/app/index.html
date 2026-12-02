@@ -560,7 +560,7 @@ function openWeek(){
  ${S.pro?'':'<button class="ghost" style="width:100%;margin-top:6px;color:#FF8A6B" data-a="pro">Tüm haftayı Pro ile aç</button>'}</div></div>`;
  $('sheet').hidden=false;
 }
-S.prices={aylik:'149 ₺',yillik:'999 ₺'};S.plan='yillik';
+S.prices={aylik:'400 ₺',yillik:'3.499 ₺'};S.plan='yillik';
 function openPro(){
  try{NB&&NB.prices&&NB.prices()}catch(e){}
  const card=(k,l)=>`<div class="card" data-a="plan" data-v="${k}" style="flex:1;margin:0;background:#0B0C10;${S.plan===k?'border:1px solid #FF5A36':''}"><div class="muted" style="${S.plan===k?'color:#FF5A36':''}">${l}</div><div class="sg" style="font-size:26px;font-weight:700">${esc(S.prices[k])}</div></div>`;
