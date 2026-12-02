@@ -23,6 +23,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             if ("alarm".equals(kind)) ring(c);
             else remind(c);
         } catch (Exception e) {
+            log(c, "hata: " + e);
         }
         Alarms.reschedule(c);
     }
@@ -50,17 +51,44 @@ public class AlarmReceiver extends BroadcastReceiver {
         nm.createNotificationChannel(r);
     }
 
+    static void log(Context c, String m) {
+        try {
+            c.getSharedPreferences("rise", Context.MODE_PRIVATE).edit()
+                    .putString("lastring", new java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.US).format(new java.util.Date()) + " " + m).apply();
+        } catch (Exception e) {
+        }
+    }
+
     void ring(Context c) {
         channels(c);
+        log(c, "tetiklendi");
         try {
             RingService.start(c);
+            log(c, "tetiklendi, servis başlatıldı");
         } catch (Exception e) {
+            log(c, "servis başlamadı: " + e);
+            fallback(c);
         }
         try {
             Intent open = new Intent(c, MainActivity.class);
             open.putExtra("alarm", true);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             c.startActivity(open);
+        } catch (Exception e) {
+        }
+    }
+
+    void fallback(Context c) {
+        try {
+            Intent open = new Intent(c, MainActivity.class);
+            open.putExtra("alarm", true);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification n = builder(c, "riseon_alarm").setSmallIcon(c.getApplicationInfo().icon)
+                    .setContentTitle("RiseOn alarm").setContentText("Kalk! Görevini yap, alarm kapansın.")
+                    .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX)
+                    .setFullScreenIntent(pi, true).setContentIntent(pi).setAutoCancel(true).build();
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(1002, n);
         } catch (Exception e) {
         }
     }

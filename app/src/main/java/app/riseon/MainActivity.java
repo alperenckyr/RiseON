@@ -33,6 +33,17 @@ public class MainActivity extends Activity {
     private SharedPreferences sp;
 
     public class Bridge {
+        @JavascriptInterface public String alarmInfo() {
+            try {
+                android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                android.app.AlarmManager.AlarmClockInfo ci = am.getNextAlarmClock();
+                JSONObject o = new JSONObject();
+                o.put("next", ci == null ? 0 : ci.getTriggerTime());
+                o.put("last", sp.getString("lastring", ""));
+                o.put("notif", Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
         @JavascriptInterface public void stopRing() { RingService.stop(MainActivity.this); }
         @JavascriptInterface public boolean isRinging() { return RingService.ringing; }
         @JavascriptInterface public void buy(String plan) { if (billing != null) billing.buy(plan); }
@@ -168,7 +179,7 @@ public class MainActivity extends Activity {
                     android.graphics.Insets i2 = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
                     l = i2.left; t = i2.top; r = i2.right; bt = i2.bottom;
                 }
-                v.setPadding(l, t, r, bt);
+                v.setPadding(0, t, 0, bt);
                 return in;
             }
         });

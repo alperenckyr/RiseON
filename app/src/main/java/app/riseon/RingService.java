@@ -60,6 +60,7 @@ public class RingService extends Service {
             if (Build.VERSION.SDK_INT >= 29) startForeground(1001, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(1001, n);
         } catch (Exception e) {
+            AlarmReceiver.log(this, "startForeground hata: " + e);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -82,7 +83,9 @@ public class RingService extends Service {
             mp.setVolume(1f, 1f);
             mp.prepare();
             mp.start();
+            AlarmReceiver.log(this, "çalıyor");
         } catch (Exception e) {
+            AlarmReceiver.log(this, "ses hata: " + e);
         }
         try {
             vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
