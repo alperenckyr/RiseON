@@ -54,6 +54,15 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
             }
         }
+        @JavascriptInterface public void requestBattery() {
+            try {
+                Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                openBatterySettings();
+            }
+        }
         @JavascriptInterface public void openBatterySettings() {
             try {
                 Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
@@ -105,7 +114,14 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 23) {
                 overlay = Settings.canDrawOverlays(MainActivity.this);
             }
-            return "{\"native\":true,\"usage\":" + usage + ",\"overlay\":" + overlay + ",\"locked\":" + sp.getBoolean("locked", false) + "}";
+            boolean batt = true, fsi = true, notif = true;
+            try {
+                batt = ((android.os.PowerManager) getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
+                if (Build.VERSION.SDK_INT >= 34) fsi = ((android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent();
+                if (Build.VERSION.SDK_INT >= 33) notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            } catch (Exception e) {
+            }
+            return "{\"native\":true,\"usage\":" + usage + ",\"overlay\":" + overlay + ",\"batt\":" + batt + ",\"fsi\":" + fsi + ",\"notif\":" + notif + ",\"locked\":" + sp.getBoolean("locked", false) + "}";
         }
 
         @JavascriptInterface
