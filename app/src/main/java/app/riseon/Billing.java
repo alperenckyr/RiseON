@@ -41,7 +41,8 @@ public class Billing implements PurchasesUpdatedListener {
         List<QueryProductDetailsParams.Product> l = new ArrayList<>();
         l.add(QueryProductDetailsParams.Product.newBuilder().setProductId(PRODUCT).setProductType(BillingClient.ProductType.SUBS).build());
         bc.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(l).build(), new ProductDetailsResponseListener() {
-            public void onProductDetailsResponse(BillingResult r, List<ProductDetails> d) {
+            public void onProductDetailsResponse(BillingResult r, QueryProductDetailsResult qr) {
+                List<ProductDetails> d = qr == null ? null : qr.getProductDetailsList();
                 if (r.getResponseCode() == BillingClient.BillingResponseCode.OK && d != null && !d.isEmpty()) {
                     details = d.get(0);
                     if (then != null) then.run();
