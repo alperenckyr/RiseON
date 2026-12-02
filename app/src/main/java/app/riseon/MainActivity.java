@@ -30,6 +30,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private WebView wv;
     private Billing billing;
+    private android.media.MediaPlayer prev;
     private SharedPreferences sp;
 
     public class Bridge {
@@ -70,6 +71,29 @@ public class MainActivity extends Activity {
                 startActivity(i);
             } catch (Exception e) {
             }
+        }
+        @JavascriptInterface public void setSound(int i) { sp.edit().putInt("asound", Math.max(0, Math.min(4, i))).apply(); }
+        @JavascriptInterface public void previewSound(final int i) {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    if (prev != null) { prev.stop(); prev.release(); prev = null; }
+                    int rid = getResources().getIdentifier("alarm" + (i + 1), "raw", getPackageName());
+                    if (rid == 0) return;
+                    prev = new android.media.MediaPlayer();
+                    prev.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                    android.content.res.AssetFileDescriptor fd = getResources().openRawResourceFd(rid);
+                    prev.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                    fd.close();
+                    prev.prepare();
+                    prev.start();
+                    final android.media.MediaPlayer pp = prev;
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
+                        try { if (prev == pp) { prev.stop(); prev.release(); prev = null; } } catch (Exception e) {}
+                    } }, 3500);
+                } catch (Exception e) {
+                }
+            } });
         }
         @JavascriptInterface public void stopRing() { RingService.stop(MainActivity.this); }
         @JavascriptInterface public boolean isRinging() { return RingService.ringing; }

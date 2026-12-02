@@ -120,12 +120,20 @@ public class RingService extends Service {
         } catch (Exception e) {
         }
         try {
-            Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            mp.setDataSource(this, u);
+            int si = getSharedPreferences("rise", Context.MODE_PRIVATE).getInt("asound", 0);
+            int rid = getResources().getIdentifier("alarm" + (si + 1), "raw", getPackageName());
+            if (rid != 0) {
+                android.content.res.AssetFileDescriptor fd = getResources().openRawResourceFd(rid);
+                mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                fd.close();
+            } else {
+                Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                mp.setDataSource(this, u);
+            }
             mp.setLooping(true);
             mp.setVolume(1f, 1f);
             mp.prepare();
