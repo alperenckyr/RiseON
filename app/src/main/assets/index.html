@@ -580,7 +580,7 @@ function permSheet(){
 S.prices=/^tr\b/i.test(navigator.language||'')?{aylik:'400 ₺',yillik:'3.499 ₺'}:{aylik:'…',yillik:'…'};S.plan='yillik';
 function openPro(){
  try{NB&&NB.prices&&NB.prices()}catch(e){}
- if(!window.__pr0){window.__pr0=1;refreshPro().then(()=>{window.__pr0=0;if(!$('sheet').hidden&&$('sheet').querySelector('[data-a=getpro],[data-a=subman]'))openPro()})}
+ if(!window.__pr0){window.__pr0=1;const was=S.pro;refreshPro().then(()=>{setTimeout(()=>{window.__pr0=0},4000);if(S.pro!==was&&!$('sheet').hidden)openPro()})}
  const card=(k,l)=>`<div class="card" data-a="plan" data-v="${k}" style="flex:1;margin:0;background:#0B0C10;${S.plan===k?'border:1px solid #FF5A36':''}"><div class="muted" style="${S.plan===k?'color:#FF5A36':''}">${l}</div><div class="sg" style="font-size:26px;font-weight:700">${esc(S.prices[k])}</div></div>`;
  $('sheet').innerHTML=`<div class="sheet-bg" data-a="closeSheetBg"><div class="sheet"><h3 style="margin:0 0 12px;font-size:28px">RiseOn <span style="color:#FF5A36">Pro</span></h3>
  ${['Boy, kilo ve hedefine özel haftalık program','Tüm hareketlerin videoları','Yapay zekâ koç: günlük takip ve sert geri bildirim','Tüm alarm görevleri ve widget\'lar'].map(t=>`<div class="card" style="padding:12px 14px;margin-bottom:8px;font-size:15px">${t}</div>`).join('')}
@@ -1065,7 +1065,7 @@ const NB=(typeof window!=='undefined'&&window.RiseonNative)||null;
 function VOL(){return clamp((S.set&&S.set.vol)||.8,.1,1)}
 const dk=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 function logAdd(k,n){const d=dk();const o=S.log[d]||(S.log[d]={ex:0,min:0,km:0,water:0});o[k]=(o[k]||0)+n}
-const ptsOf=o=>o?Math.round((o.ex||0)*10+(o.min||0)+(o.km||0)*20+Math.min(o.water||0,16)*2):0;
+const ptsOf=o=>o?Math.round((o.ex||0)*10+(o.min||0)+(o.km||0)*20+Math.min(o.water||0,15)*2):0;
 function weekDays(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7));return [...Array(7)].map((_,i)=>new Date(m.getFullYear(),m.getMonth(),m.getDate()+i))}
 /* --- tema --- */
 function applyTheme(){
@@ -1237,7 +1237,7 @@ function renderLig(noSync){
  <div style="display:flex;gap:6px"><div class="stat"><b>${sum('ex')}</b><span>Hareket</span></div><div class="stat"><b>${Math.round(sum('min'))}</b><span>Dakika</span></div><div class="stat"><b>${sum('km').toFixed(1)}</b><span>Km</span></div><div class="stat"><b>${sum('water')}</b><span>Bardak</span></div></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Haftalık sıralama</b><span class="muted">${rank}. sıradasın</span></div>
  <div style="margin-top:10px">${rv.slice(0,10).map((x,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin-bottom:4px;${x.me?'background:#FF5A3626;border:1px solid #FF5A36':'background:#0B0C10'}"><b style="width:22px">${i+1}</b><span style="font-size:20px">${x.f}</span><span style="flex:1">${esc(x.n)}</span><b>${x.p}</b></div>`).join('')}${rank>10?`<div style="text-align:center" class="muted">…</div><div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#FF5A3626;border:1px solid #FF5A36"><b style="width:22px">${rank}</b><span style="font-size:20px">${S.set.avatar}</span><span style="flex:1">${esc(S.set.nick||'Sen')}</span><b>${tot}</b></div>`:''}</div>
- <div class="muted" style="margin-top:8px">${S.user&&S.user.id?'Sıralama, uygulamayı kullanan gerçek kişilerden oluşur.':'Sıralamaya katılmak için e-posta veya Google ile giriş yap.'} Puan: hareket ×10, dakika ×1, km ×20, bardak ×2.</div></div>`;
+ <div class="muted" style="margin-top:8px">${S.user&&S.user.id?'Sıralama, uygulamayı kullanan gerçek kişilerden oluşur.':'Sıralamaya katılmak için e-posta veya Google ile giriş yap.'} Puan: hareket ×10, dakika ×1, km ×20, bardak ×2 (günde en fazla 15 bardak puan verir).</div></div>`;
 }
 /* --- sosyal medya kilidi --- */
 const LKX=[['Squat',15],['Şınav',10],['Jumping jack',30],['Mekik',15],['Plank (saniye)',30]];
