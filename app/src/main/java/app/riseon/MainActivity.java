@@ -29,9 +29,14 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView wv;
+    private Billing billing;
     private SharedPreferences sp;
 
     public class Bridge {
+        @JavascriptInterface public void buy(String plan) { if (billing != null) billing.buy(plan); }
+        @JavascriptInterface public void prices() { if (billing != null) billing.prices(); }
+        @JavascriptInterface public void restore() { if (billing != null) billing.restore(); }
+        @JavascriptInterface public void ack(String t) { if (billing != null) billing.ack(t); }
         @JavascriptInterface
         public void configure(String json) {
             try {
@@ -170,6 +175,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setGeolocationEnabled(true);
+        billing = new Billing(this, wv);
         wv.addJavascriptInterface(new Bridge(), "RiseonNative");
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
