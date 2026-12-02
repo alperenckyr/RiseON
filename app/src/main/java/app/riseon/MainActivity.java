@@ -44,6 +44,24 @@ public class MainActivity extends Activity {
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
+        @JavascriptInterface public void openFsiSettings() {
+            try {
+                Intent i = Build.VERSION.SDK_INT >= 34
+                        ? new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()))
+                        : new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+            }
+        }
+        @JavascriptInterface public void openBatterySettings() {
+            try {
+                Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+            }
+        }
         @JavascriptInterface public void stopRing() { RingService.stop(MainActivity.this); }
         @JavascriptInterface public boolean isRinging() { return RingService.ringing; }
         @JavascriptInterface public void buy(String plan) { if (billing != null) billing.buy(plan); }

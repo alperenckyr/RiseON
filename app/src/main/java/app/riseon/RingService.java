@@ -6,7 +6,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.app.AlarmManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -28,6 +30,51 @@ public class RingService extends Service {
     private final Runnable auto = new Runnable() {
         public void run() { stopSelf(); }
     };
+    private final Runnable keep = new Runnable() {
+        public void run() {
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
+                if (mp != null && !mp.isPlaying()) mp.start();
+            } catch (Exception e) {
+            }
+            rescue(RingService.this, 25000);
+            h.postDelayed(this, 8000);
+        }
+    };
+
+    /** Uygulama kapatilsa/olurse servis 25 sn icinde yeniden calar. */
+    static void rescue(Context c, long ms) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            Intent show = new Intent(c, MainActivity.class);
+            PendingIntent sh = PendingIntent.getActivity(c, 9, show, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(System.currentTimeMillis() + ms, sh), Alarms.pi(c, 5, "alarm"));
+        } catch (Exception e) {
+        }
+    }
+
+    static void cancelRescue(Context c) {
+        try {
+            ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(Alarms.pi(c, 5, "alarm"));
+        } catch (Exception e) {
+        }
+    }
+
+    @Override
+    public void onTaskRemoved(Intent root) {
+        if (ringing) {
+            rescue(this, 2000);
+            try {
+                Intent open = new Intent(this, MainActivity.class);
+                open.putExtra("alarm", true);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(open);
+            } catch (Exception e) {
+            }
+        }
+        super.onTaskRemoved(root);
+    }
 
     static void start(Context c) {
         Intent i = new Intent(c, RingService.class);
@@ -69,7 +116,7 @@ public class RingService extends Service {
         try {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "riseon:ring");
-            wl.acquire(11 * 60 * 1000L);
+            wl.acquire(16 * 60 * 1000L);
         } catch (Exception e) {
         }
         try {
@@ -94,7 +141,8 @@ public class RingService extends Service {
             else vib.vibrate(pat, 0);
         } catch (Exception e) {
         }
-        h.postDelayed(auto, 10 * 60 * 1000L);
+        h.postDelayed(auto, 15 * 60 * 1000L);
+        h.post(keep);
         return START_NOT_STICKY;
     }
 
@@ -102,6 +150,8 @@ public class RingService extends Service {
     public void onDestroy() {
         ringing = false;
         h.removeCallbacks(auto);
+        h.removeCallbacks(keep);
+        cancelRescue(this);
         try { if (mp != null) { mp.stop(); mp.release(); } } catch (Exception e) {}
         try { if (vib != null) vib.cancel(); } catch (Exception e) {}
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) {}
