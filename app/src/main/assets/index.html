@@ -194,6 +194,8 @@ function loadModel(){
  const j=JSON.parse($('mdl').textContent);
  MD={n:j.n,scale:j.scale,cav:new Float32Array(j.n),base:b64(j.base,Float32Array),del:b64(j.deltas,Int16Array),tris:b64(j.tris,Uint16Array),reg:b64(j.reg,Uint8Array),fab:b64(j.fab,Uint8Array),nB:j.nBody||j.n,hM:j.hairM?b64(j.hairM,Uint16Array):new Uint16Array(0),hF:j.hairF?b64(j.hairF,Uint16Array):new Uint16Array(0)};
  const cc=(a,b)=>{const o=new Uint16Array(a.length+b.length);o.set(a);o.set(b,a.length);return o};MD.iM=MD.tris;MD.iF=MD.tris;
+ {let y0=1e9,y1=-1e9;for(let i=0;i<MD.nB;i++){const y=MD.base[i*3+1];if(y<y0)y0=y;if(y>y1)y1=y}const H=y1-y0;
+  for(let i=0;i<MD.nB;i++){const f=(MD.base[i*3+1]-y0)/H,r=MD.reg[i];if(r===6&&(f>.5||f<.07))MD.reg[i]=0;else if(r===2&&f<.58)MD.reg[i]=0}}
  const t=MD.tris,cnt=new Uint32Array(MD.n+1);
  for(let i=0;i<t.length;i+=3){for(let k=0;k<3;k++){cnt[t[i+k]+1]+=2}}
  for(let i=0;i<MD.n;i++)cnt[i+1]+=cnt[i];
@@ -261,7 +263,7 @@ function initScene(){
   const W=box.clientWidth,H=box.clientHeight;
   scene=new THREE.Scene();
   camera=new THREE.PerspectiveCamera(35,W/H,.1,50);camera.position.set(0,cam.y,cam.z);camera.lookAt(0,cam.l,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio||1,2),3));renderer.setSize(W,H);
+  const dpr=Math.min(devicePixelRatio||1,2);renderer=new THREE.WebGLRenderer({antialias:dpr<2,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(dpr);renderer.setSize(W,H);
   box.insertBefore(renderer.domElement,box.firstChild);
   scene.add(new THREE.HemisphereLight(0xffffff,0x2a2e38,.75));
   const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(2,4,3);scene.add(dl);
@@ -289,6 +291,7 @@ function initScene(){
    down=null});
   el.addEventListener('pointercancel',()=>down=null);
   (function loop(){
+   if(document.hidden||!box.offsetParent){requestAnimationFrame(loop);return}
    if(!interacted&&tgtRot===null)body.rotation.y+=.004;
    if(tgtRot!==null){body.rotation.y+=(tgtRot-body.rotation.y)*.14;if(Math.abs(tgtRot-body.rotation.y)<.01)tgtRot=null}
    for(const k of ['y','z','l'])cam[k]+=(camT[k]-cam[k])*.12;camera.position.set(0,cam.y,cam.z);camera.lookAt(0,cam.l,0);
@@ -368,8 +371,9 @@ const MEALSKIP=[['Bu öğünü atladın. Sıradakini kaçırma, olur mu?','Olur 
 const MEALOK=['Güzel, kayda geçti.','Plana uydun. Böyle devam.','Bunu beğendim.'];
 const SULKM=[['Şimdilik susuyorum. Antrenmanını ve öğünlerini bitirince konuşuruz.'],['Benden bu kadar. İşini bitirince konuşuruz.'],['Benden bu kadar. Bahaneleri başkasına anlat, işini bitirince gel.']];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function save(){try{localStorage.setItem('verfit1',JSON.stringify({prefs:S.prefs,quizDone:S.quizDone,plan:S.plan,slots:S.slots,banned:S.banned,meals:S.meals,level:S.level,target:S.target,protT:S.protT,sex:S.sex,age:S.age,h:S.h,w:S.w,muscle:S.muscle,alarm:S.alarm,saved:S.saved,runs:S.runs,streak:S.streak,pro:S.pro,place:S.place,region:S.region,set:S.set,log:S.log,skin:S.skin}))}catch(e){}try{pushAlarm()}catch(e){}}
-setInterval(()=>{try{save()}catch(e){}},4000);
+function save(){try{localStorage.setItem('verfit1',JSON.stringify({prefs:S.prefs,quizDone:S.quizDone,plan:S.plan,slots:S.slots,banned:S.banned,meals:S.meals,level:S.level,target:S.target,protT:S.protT,sex:S.sex,age:S.age,h:S.h,w:S.w,muscle:S.muscle,alarm:S.alarm,saved:S.saved,runs:S.runs,streak:S.streak,pro:S.pro,place:S.place,region:S.region,set:S.set,log:S.log,skin:S.skin}))}catch(e){}try{const ak=JSON.stringify([S.alarm,S.saved,S.set.rem,S.set.nick,S.user&&S.user.name]);if(ak!==window.__ak){window.__ak=ak;pushAlarm()}}catch(e){}}
+setInterval(()=>{if(!document.hidden)try{save()}catch(e){}},4000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{save()}catch(e){}});
 function load(){try{const j=JSON.parse(localStorage.getItem('verfit1')||'null');if(j)Object.assign(S,j)}catch(e){}}
 function exclSet(){
  const P=S.prefs,ex=new Set(),pen={};
