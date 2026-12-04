@@ -35,3 +35,8 @@
 ## F. Kapalı test (14 gün)
 - 12 test kullanıcısı bul, hepsi Play'den indirip 14 gün yüklü tutsun.
 - 14 gün dolunca Play Console → Üretim erişimi iste.
+
+## G. Güvenlik güncellemesi (4 Aralık) — senin yapacağın tek şey
+Supabase'te `coach` fonksiyonunu güncelle: Edge Functions → coach → Code → `riseon-server.zip` içindeki
+`supabase/functions/coach/index.ts` dosyasının içeriğini yapıştır → Deploy.
+(Girdi boyutu sınırı ve kullanıcı başına günde 80 koç isteği sınırı gelir. Veritabanı kısmı zaten uygulandı.)

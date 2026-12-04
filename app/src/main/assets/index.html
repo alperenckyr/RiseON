@@ -42,7 +42,7 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 .ghost{background:#15171E;font-weight:600;border-radius:12px;min-height:44px;padding:0 14px}
 .seg{display:flex;gap:6px}.seg button{flex:1;border-radius:10px;font-size:13px;font-weight:600;min-height:40px;background:#0B0C10;color:#9AA0AD}.seg button.on{background:#FF5A36;color:#121212}
 input[type=range]{width:100%;accent-color:#FF5A36}
-#stage{position:relative;height:460px;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#242833,#12141A 70%);overflow:hidden;touch-action:pan-y}
+#stage{position:relative;height:460px;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,#0b3a52,#071622 45%,#04080f 85%);overflow:hidden;touch-action:pan-y}
 #stage canvas{display:block;width:100%;height:100%}
 #sel{position:absolute;left:12px;top:12px;background:#0B0C10cc;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}
 #hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#9AA0AD;pointer-events:none}
@@ -91,6 +91,7 @@ html.light body{background:#D9D8D3}
 html.light #app{filter:invert(1) hue-rotate(180deg)}
 html.light #app canvas,html.light #app img,html.light #app video,html.light #stage{filter:invert(1) hue-rotate(180deg)}
 html.light #stage canvas{filter:none}
+html.light #stage{filter:none}
 .wm-l{display:none!important}html.light .wm-d{display:none!important}html.light .wm-l{display:block!important}
 html[dir=rtl] #app{direction:rtl}
 @media(max-width:700px){#app{max-width:none}}
@@ -188,7 +189,7 @@ function calc(){
 /* ---------- 3D (MakeHuman CC0 verisi) ---------- */
 let cam={y:.98,z:3.55,l:.9},camT={y:.98,z:3.55,l:.9};
 const PARTS={all:['gogus','sirt','omuz','kol','karin','bacak'],upper:['gogus','sirt','omuz','kol','karin'],lower:['bacak']},CAMS={all:{y:.98,z:3.55,l:.9},upper:{y:1.3,z:2.5,l:1.28},lower:{y:.5,z:2.7,l:.5}};
-let body,mesh,geom,renderer,scene,camera,tgtRot=null,interacted=false,MD=null,pos,colr;
+let body,mesh,geom,renderer,scene,camera,tgtRot=null,interacted=false,MD=null,GT=null,pos,colr,holoU,ringA,ringB,ringG;
 const REGID={gogus:1,sirt:2,omuz:3,kol:4,karin:5,bacak:6},IDREG=['','gogus','sirt','omuz','kol','karin','bacak'];
 function b64(str,T){const bin=atob(str),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T(u.buffer)}
 function loadModel(){
@@ -196,6 +197,7 @@ function loadModel(){
  MD={n:j.n,scale:j.scale,cav:new Float32Array(j.n),base:b64(j.base,Float32Array),del:b64(j.deltas,Int16Array),tris:b64(j.tris,Uint16Array),reg:b64(j.reg,Uint8Array),fab:b64(j.fab,Uint8Array),nB:j.nBody||j.n,hM:j.hairM?b64(j.hairM,Uint16Array):new Uint16Array(0),hF:j.hairF?b64(j.hairF,Uint16Array):new Uint16Array(0)};
  const cc=(a,b)=>{const o=new Uint16Array(a.length+b.length);o.set(a);o.set(b,a.length);return o};MD.iM=MD.tris;MD.iF=MD.tris;
  {let y0=1e9,y1=-1e9;for(let i=0;i<MD.nB;i++){const y=MD.base[i*3+1];if(y<y0)y0=y;if(y>y1)y1=y}const H=y1-y0;
+  MD.y0=y0;MD.H=H;MD.gm=new Float32Array(MD.n);for(let i=0;i<MD.nB;i++){const f=(MD.base[i*3+1]-y0)/H;if(MD.fab[i]===1&&f>.40&&f<.58){const e=Math.min((f-.40)/.05,(.58-f)/.05,1);MD.gm[i]=Math.max(0,e)}}
   for(let i=0;i<MD.nB;i++){const f=(MD.base[i*3+1]-y0)/H,r=MD.reg[i];if(r===6&&(f>.5||f<.07))MD.reg[i]=0;else if(r===2&&f<.58)MD.reg[i]=0}}
  const t=MD.tris,cnt=new Uint32Array(MD.n+1);
  for(let i=0;i<t.length;i+=3){for(let k=0;k<3;k++){cnt[t[i+k]+1]+=2}}
@@ -221,13 +223,10 @@ function recolor(){
  for(let i=0;i<n;i++)HW[i]=MD.reg[i]===hid&&i<MD.nB?1:0;
  if(hid){for(let p=0;p<2;p++){for(let i=0;i<MD.nB;i++){const a=MD.nbS[i],b=MD.nbS[i+1];let t=HW[i]*2,c=2;for(let k=a;k<b;k++){const j=MD.nb[k];if(j<MD.nB){t+=HW[j];c++}}HW2[i]=t/c}HW.set(HW2)}}
  for(let i=0;i<n;i++){
-  const r=MD.reg[i];let R=sk[0],G=sk[1],B=sk[2];
-  if(r===7){R=.07;G=.07;B=.09}
-  else if(r===8){R=.17;G=.11;B=.08}
-  else if(MD.fab[i]===1||(MD.fab[i]===2&&S.sex!=='m')){R=.10;G=.11;B=.15}
-  if(r!==7&&r!==8){const c=MD.cav[i]||0,f=1-Math.min(.16,Math.max(0,c*9))+Math.min(.06,Math.max(0,-c*4));const w=HW[i],k=.95+.05*w;R*=f*k;G*=f*k;B*=f*k;
-   if(w>.02){const m=Math.min(1,w*1.15),sh=.88+.12*f;R+=(1*sh-R)*m;G+=(.34*sh-G)*m;B+=(.16*sh-B)*m}}
-  colr[i*3]=R;colr[i*3+1]=G;colr[i*3+2]=B;
+  const r=MD.reg[i];let kind=0;
+  if(r===7||r===8)kind=2;else if(MD.fab[i]===1||(MD.fab[i]===2&&S.sex!=='m'))kind=1;
+  const c=MD.cav[i]||0,cv=Math.min(1,Math.max(0,c*9));
+  colr[i*3]=kind===2?0:HW[i];colr[i*3+1]=kind;colr[i*3+2]=cv;
  }
  geom.attributes.color.needsUpdate=true;
 }
@@ -253,6 +252,10 @@ function buildBody(){
  const co=macroCoefs(c.male?1:0,mu,wt),n3=MD.n*3;
  pos.set(MD.base);
  for(let k=0;k<18;k++){if(co[k]<1e-4)continue;const s=co[k]*MD.scale,o=k*n3,d=MD.del;for(let i=0;i<n3;i++)pos[i]+=s*d[o+i]}
+ {const gm=MD.gm,S0=MD.nbS,nb=MD.nb,tmp=GT||(GT=new Float32Array(MD.nB*3));
+  for(let it=0;it<18;it++){
+   for(let i=0;i<MD.nB;i++){const w=gm[i];if(!w){continue}const a=S0[i],b=S0[i+1];let x=0,y=0,z=0;for(let k=a;k<b;k++){const j=nb[k]*3;x+=pos[j];y+=pos[j+1];z+=pos[j+2]}const m=b-a||1,q=.7*w,i3=i*3;tmp[i3]=pos[i3]+(x/m-pos[i3])*q;tmp[i3+1]=pos[i3+1]+(y/m-pos[i3+1])*q;tmp[i3+2]=pos[i3+2]+(z/m-pos[i3+2])*q}
+   for(let i=0;i<MD.nB;i++)if(gm[i]){const i3=i*3;pos[i3]=tmp[i3];pos[i3+1]=tmp[i3+1];pos[i3+2]=tmp[i3+2]}}}
  let mn=1e9,mx=-1e9;
  for(let i=1;i<MD.nB*3;i+=3){const y=pos[i];if(y<mn)mn=y;if(y>mx)mx=y}
  for(let i=1;i<n3;i+=3)pos[i]-=mn;
@@ -279,7 +282,12 @@ function initScene(){
   geom.setAttribute('position',new THREE.BufferAttribute(pos,3));
   geom.setAttribute('color',new THREE.BufferAttribute(colr,3));
   geom.setIndex(new THREE.BufferAttribute(S.sex==='f'?MD.iF:MD.iM,1));
-  mesh=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.02}));
+  holoU={uT:{value:0}};
+  mesh=new THREE.Mesh(geom,new THREE.ShaderMaterial({uniforms:holoU,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.FrontSide,
+   vertexShader:'attribute vec3 color;varying vec3 vC;varying vec3 vN;varying vec3 vV;varying float vY;void main(){vC=color;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vY=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*mv;}',
+   fragmentShader:'uniform float uT;varying vec3 vC;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float d=clamp(dot(normalize(vN),normalize(vV)),0.,1.);float fr=pow(1.-d,2.4);float sc=.5+.5*sin(vY*150.-uT*2.2);float gr=smoothstep(.82,1.,fract(vY*38.));float sw=exp(-pow((fract(uT*.16)*2.1-.2-vY)*7.,2.));vec3 cy=vec3(.05,.78,1.);vec3 cl=vec3(.25,.45,1.);vec3 hr=vec3(.12,.4,.75);vec3 col=vC.y<.5?cy:(vC.y<1.5?cl:hr);float a=.14+.16*(1.-d)+.62*fr+.1*sc+.16*gr+.55*sw;if(vC.y>1.5)a*=.8;col=col*(.8+.4*(1.-vC.z*.7));vec3 og=vec3(1.,.4,.12);float h=vC.x;col=mix(col,og,clamp(h*1.2,0.,1.));a+=h*(.35+.25*sc+.2*fr);gl_FragColor=vec4(col*a*1.35,a);}'}));
+  {const rg=new THREE.Group();const rm=(r0,r1,len,o)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,64,1,0,len),new THREE.MeshBasicMaterial({color:0x19d4ff,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;return m};
+   rg.add(rm(.58,.6,6.2832,.55));ringA=rm(.66,.69,4.2,.7);ringB=rm(.5,.515,2.6,.6);rg.add(ringA);rg.add(ringB);const dsc=rm(.0,.58,6.2832,.07);rg.add(dsc);rg.position.y=.004;scene.add(rg);ringG=rg}
   mesh.frustumCulled=false;
   body=new THREE.Group();body.add(mesh);scene.add(body);
   buildBody();
@@ -300,7 +308,7 @@ function initScene(){
    if(!interacted&&tgtRot===null)body.rotation.y+=.004;
    if(tgtRot!==null){body.rotation.y+=(tgtRot-body.rotation.y)*.14;if(Math.abs(tgtRot-body.rotation.y)<.01)tgtRot=null}
    for(const k of ['y','z','l'])cam[k]+=(camT[k]-cam[k])*.12;camera.position.set(0,cam.y,cam.z);camera.lookAt(0,cam.l,0);
-   renderer.render(scene,camera);requestAnimationFrame(loop)})();
+   holoU.uT.value=performance.now()/1000;ringA.rotation.z+=.012;ringB.rotation.z-=.018;renderer.render(scene,camera);requestAnimationFrame(loop)})();
   new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(box);
  }catch(e){box.insertAdjacentHTML('afterbegin','<p class="muted" style="padding:20px">3D model bu görünümde yüklenemedi. Sayfayı yenile.</p>');updateTexts(calc())}
 }
