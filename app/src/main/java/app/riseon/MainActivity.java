@@ -246,12 +246,29 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setGeolocationEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         billing = new Billing(this, wv);
         wv.addJavascriptInterface(new Bridge(), "RiseonNative");
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
         wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!r.isForMainFrame()) return false;
+                if ("appassets.androidplatform.net".equals(u.getHost())) return false;
+                String sc = u.getScheme();
+                if ("https".equals(sc) || "mailto".equals(sc)) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                }
+                return true;
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
@@ -267,6 +284,7 @@ public class MainActivity extends Activity {
         wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest req) {
+                if (!"appassets.androidplatform.net".equals(req.getOrigin().getHost())) { req.deny(); return; }
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -277,7 +295,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-                cb.invoke(origin, true, false);
+                cb.invoke(origin, origin != null && origin.contains("appassets.androidplatform.net"), false);
             }
         });
         handleIntent(getIntent());
@@ -313,7 +331,7 @@ public class MainActivity extends Activity {
             wv.evaluateJavascript("window.__alarmRing&&window.__alarmRing()", null);
         }
         if (pendingHash != null) {
-            String h = pendingHash.replace("\\", "").replace("'", "");
+            String h = pendingHash.replaceAll("[^A-Za-z0-9=&._~%+\\-]", "");
             pendingHash = null;
             wv.evaluateJavascript("window.__sbHash&&window.__sbHash('" + h + "')", null);
         }

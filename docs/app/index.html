@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://bijupithdwnzmznggtis.supabase.co data: blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0B0C10">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -212,16 +213,20 @@ function macroCoefs(G,mu,wt){
  return co;
 }
 const SKINS=[[.93,.78,.68],[.85,.65,.51],[.68,.47,.34],[.42,.29,.21]];
+let HW=null,HW2=null;
 function recolor(){
  if(!MD)return;
- const hid=REGID[S.region],sk=SKINS[S.skin==null?1:S.skin];
- for(let i=0;i<MD.n;i++){
+ const hid=REGID[S.region],sk=SKINS[S.skin==null?1:S.skin],n=MD.n;
+ if(!HW||HW.length!==n){HW=new Float32Array(n);HW2=new Float32Array(n)}
+ for(let i=0;i<n;i++)HW[i]=MD.reg[i]===hid&&i<MD.nB?1:0;
+ if(hid){for(let p=0;p<2;p++){for(let i=0;i<MD.nB;i++){const a=MD.nbS[i],b=MD.nbS[i+1];let t=HW[i]*2,c=2;for(let k=a;k<b;k++){const j=MD.nb[k];if(j<MD.nB){t+=HW[j];c++}}HW2[i]=t/c}HW.set(HW2)}}
+ for(let i=0;i<n;i++){
   const r=MD.reg[i];let R=sk[0],G=sk[1],B=sk[2];
   if(r===7){R=.07;G=.07;B=.09}
   else if(r===8){R=.17;G=.11;B=.08}
-  else if(r===9){R=sk[0];G=sk[1];B=sk[2]}
-  else if(r===hid){R=1;G=.34;B=.16}
-  if(r!==7&&r!==8){const c=MD.cav[i]||0,f=1-Math.min(.16,Math.max(0,c*9))+Math.min(.06,Math.max(0,-c*4));const k=r===hid?1:.95;R*=f*k;G*=f*k;B*=f*k}
+  else if(MD.fab[i]===1||(MD.fab[i]===2&&S.sex!=='m')){R=.10;G=.11;B=.15}
+  if(r!==7&&r!==8){const c=MD.cav[i]||0,f=1-Math.min(.16,Math.max(0,c*9))+Math.min(.06,Math.max(0,-c*4));const w=HW[i],k=.95+.05*w;R*=f*k;G*=f*k;B*=f*k;
+   if(w>.02){const m=Math.min(1,w*1.15),sh=.88+.12*f;R+=(1*sh-R)*m;G+=(.34*sh-G)*m;B+=(.16*sh-B)*m}}
   colr[i*3]=R;colr[i*3+1]=G;colr[i*3+2]=B;
  }
  geom.attributes.color.needsUpdate=true;
