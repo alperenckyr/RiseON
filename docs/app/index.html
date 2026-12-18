@@ -103,9 +103,9 @@ h1,h2,h3,.sg{font-weight:800}.time,.big{font-weight:900}.stat b{font-size:34px;f
 .primary,.ghost,.opt,.ex,.stat,.video{border-radius:8px}.primary{font-weight:800;font-size:18px}
 .chip,.tag,.pro-btn,#sel{border-radius:6px}.seg button{border-radius:6px;font-size:15px}.sheet{border-radius:14px 14px 0 0}
 .cmsg{display:flex;gap:14px;align-items:center;margin-top:10px}.cface{width:76px;height:76px;flex:none}
-.lean{position:relative;z-index:2;width:290px;max-width:78vw;margin:0 auto;pointer-events:none;transform:translateX(-20px)}.lean img{display:block;width:100%}
+.lean{position:relative;z-index:2;width:210px;max-width:56vw;margin:0 auto;pointer-events:none;transform:translateX(-20px)}.lean img{display:block;width:100%}
 .leanwm{position:relative;z-index:1;display:flex;justify-content:center;margin:-42px 0 10px}#onb .title{text-transform:none}#login .ov{justify-content:safe center}
-@media(max-height:760px){.lean{width:200px;transform:translateX(-14px)}.leanwm{margin-top:-29px}.leanwm img{height:46px!important}#login .ov{gap:12px;padding:14px 26px}}
+@media(max-height:760px){.lean{width:150px;transform:translateX(-14px)}.leanwm{margin-top:-29px}.leanwm img{height:46px!important}#login .ov{gap:12px;padding:14px 26px}}
 .uphead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.uphead h3{margin:0;font-size:30px;text-transform:uppercase}
 .upin{width:100%;background:#0B0C10;border:1px solid #2A2E3A;border-radius:8px;color:#F2F3F5;padding:0 12px;min-height:50px;font:inherit;font-size:16px;margin-bottom:8px}
 .upeye{position:absolute;right:4px;top:3px;width:44px;height:44px;color:#9AA0AD;font-size:20px}
@@ -284,9 +284,16 @@ function bodyParts(male,mu,wt){
 function regionOf(part,x,y,z,B){
  const o=[-1,-1,-1,-1,-1,-1,-1],ell=(a,b,c,d)=>1-Math.sqrt(((x-a)/c)**2+((y-b)/d)**2);
  if(part===0){
-  if(z>0){const q4=(a,b,c,d)=>1-Math.pow(Math.pow(Math.abs(x-a)/c,3.2)+Math.pow(Math.abs(y-b)/d,3.2),1/3.2);{const cy=B.male?1.345:1.312,u=x/(B.male?.160:.140),lo=cy-(B.male?.066:.080)+.055*Math.pow(Math.max(0,u-.35)/.65,2)+.016*Math.exp(-x*x/.0004),hi=cy+(B.male?.066:.072)-.016*u;o[1]=Math.min((y-lo)*13,(hi-y)*13,(1-u)*2.2)}o[5]=q4(0,1.112,(B.male?.098:.092)*B.wa,B.male?.152:.122)}
-  {const s=(a,b)=>{const h=Math.max(.5-Math.abs(a-b),0);return Math.min(a,b)-h*h/2};o[2]=s(s((-z-.006)*14,(1.470-y)*9),s((y-1.03-x*.35)*9,(.090+(y-1.03)*.33-x)*12))+.06}o[3]=Math.min((x-B.sh*.80)*14,(y-1.33)*10);
- }else if(part===1){o[3]=(y-1.325)*10;o[4]=Math.min((1.325-y)*10,(y-.895)*12)}
+  if(z>.0){
+   /* göğüs: iki ayrı büyük göğüs kası, ortada iman tahtası boşluğu, alt kenar dışa doğru kalkar */
+   const m=B.male,cy=m?0:-.03,u=Math.min(1.2,x/(m?.168:.15)),lo=1.232+cy+.13*Math.pow(Math.max(0,u-.4),2)/.36,hi=1.415+cy*.3-.04*u;
+   o[1]=Math.min((y-lo)*14,(hi-y)*14,(x-.012)*30,(1.02-u)*3,(z-.01)*12);
+   /* karın: düz karın kası, göğsün altından kasığa, aşağı doğru daralır */
+   const t=Math.max(0,Math.min(1,(1.23-y)/.27)),wd=((m?.068:.058)-.02*t)*B.wa;
+   o[5]=Math.min((wd-x)*16,(1.228+cy*.5-y)*14,(.085-Math.hypot(x,Math.max(0,1.03-y)*1.6))*14,(y-.96)*14,(z-.01)*12);
+  }
+    {const s=(a,b)=>{const h=Math.max(.5-Math.abs(a-b),0);return Math.min(a,b)-h*h/2};o[2]=s(s((-z-.006)*14,(1.470-y)*9),s((y-1.03-x*.35)*9,(.090+(y-1.03)*.33-x)*12))+.06}o[3]=Math.min((x-B.sh*.80)*14,(y-1.36)*10);
+ }else if(part===1){const dl=1.30-.075*Math.max(0,Math.min(1,(x-B.sh)/.05+.4))+.02*Math.abs(z)/.05;o[3]=(y-dl)*11;o[4]=Math.min((dl-y)*11,(y-.895)*12)}
  else if(part===2)o[6]=Math.min((.872+x*.28-y)*9,(y-.115)*12);
  return o;
 }
@@ -1257,6 +1264,7 @@ function openChat(){
  ${S.sulk?`<div class="card" style="font-size:15px;margin:0">Rise sessiz. Bugünkü antrenman hareketini ve planındaki tüm öğünleri "Yedim" olarak bitirince tekrar konuşur.</div>`:`<div class="row" style="margin-bottom:8px">${chips.map(c=>`<button class="chip" style="min-height:36px;padding:6px 12px;font-size:15px" data-a="cchip" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div><div style="display:flex;gap:8px"><input id="ci" placeholder="Koça yaz..." maxlength="300" autocomplete="off"><button class="ghost" id="mic" style="width:48px;padding:0" data-x="mic" aria-label="Mikrofon">🎤</button><button class="primary" style="width:84px;min-height:46px" data-a="csend">Gönder</button></div>`}</div></div>`;
  $('chat').hidden=false;const c=$('cm');if(c)c.scrollTop=c.scrollHeight;
 }
+function aiErr(e){const st=e&&e.st;if(e&&e.message==='pro')return S.pro?'Koça bağlanmak için hesabınla giriş yapman gerekiyor.':'Koçla sohbet Pro üyelere açık.';if(st===401)return 'Oturumun düşmüş. Çıkış yapıp tekrar giriş yap, sonra yaz.';if(st===403)return 'Pro üyeliğin sunucuda görünmüyor. Ayarlar\'dan satın alımı geri yükle.';if(st===400)return 'Mesaj gönderilemedi, sohbeti kapatıp tekrar aç.';return 'Koça şu an ulaşılamıyor. İnternetini kontrol edip birazdan tekrar yaz.'}
 function localReply(t){
  t=t.toLowerCase();const L=S.level;
  if(/yemek|akşam|öğün|ne yiyeyim/.test(t))return 'Beslenme sekmesinde bugünün planı var. Beğenmediğini değiştir.';
@@ -1271,7 +1279,7 @@ const RISEON_API='https://bijupithdwnzmznggtis.supabase.co/functions/v1',RISEON_
 async function directAI(msgs){
  const t=await sbTok();if(!t||!S.pro)throw new Error('pro');
  const r=await fetch(RISEON_API+'/coach',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t,apikey:RISEON_ANON},body:JSON.stringify({messages:msgs})});
- if(!r.ok)throw new Error('AI '+r.status);const j=await r.json();if(!j.text)throw new Error('bos');return j.text;
+ if(!r.ok){const e=new Error('AI '+r.status);e.st=r.status;throw e}const j=await r.json();if(!j.text)throw new Error('bos');return j.text;
 }
 let sampleP=null;
 function getSample(){if(!sampleP)sampleP=(typeof claude!=='undefined'&&claude.use)?claude.use('sample').catch(()=>null):Promise.resolve(null);return sampleP}
@@ -1280,14 +1288,14 @@ async function sendChat(txt){
  S.chat.push({r:'u',t:txt});S.chat.push({r:'a',t:'...'});S.chatBusy=true;const upd=()=>{const c=$('cm');if(c){c.innerHTML=chatBody();c.scrollTop=c.scrollHeight}};upd();
  const P=S.prefs,lv=['Nazik','Sert','Acımasız'][S.level],ex=['et','tavuk','balik','yesil','sut','yumurta','gluten'].filter(k=>P[k]==='h').join(', ')||'yok';
  const ctx=`Kullanıcı: ${S.sex==='m'?'erkek':'kadın'}, ${S.age} yaş, ${S.h} cm, ${S.w} kg, hedef: ${P.goal||'belirtilmedi'}. Yemediği: ${ex}. Bugün tamamlanan hareket: ${S.done}. Seri: ${S.streak} gün. Seçili bölge: ${REG[S.region]}. Antrenman yeri: ${S.place==='home'?'ev':'salon'}.`;
- const ins=`Sen Riseon uygulamasının yapay zekâ spor koçu Rise'sın. ${langName()} dilinde yaz. EN FAZLA 2 kısa cümle ve 25 kelime. Kendini tanıtma, kendini açıklama, liste yapma, selamlama yapma; doğrudan cevap ver, gerekirse tek bir net adım öner. Ton: ${lv}. Sert veya acımasız modda bile yalnızca bahaneleri ve davranışı eleştir, asla vücutla, kiloyla ya da görünüşle alay etme. Tıbbi teşhis koyma, aşırı diyet veya aç kalma önerme; ciddi sağlık sorusunda doktora yönlendir. Sadece spor, beslenme, uyku ve motivasyon konuş.\n[BAĞLAM] ${ctx}\n[KULLANICI MESAJI] ${txt}`;
- const hist=S.chat.slice(0,-2).slice(-8).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));
+ const ins=`Sen Riseon uygulamasının yapay zekâ spor koçu Rise'sın. ${langName()} dilinde yaz. EN FAZLA 2 kısa cümle ve 25 kelime. Kendini tanıtma, kendini açıklama, liste yapma, selamlama yapma; doğrudan cevap ver, gerekirse tek bir net adım öner. Ton: ${lv}. Sert veya acımasız modda bile yalnızca bahaneleri ve davranışı eleştir, asla vücutla, kiloyla ya da görünüşle alay etme. Tıbbi teşhis koyma, aşırı diyet veya aç kalma önerme; ciddi sağlık sorusunda doktora yönlendir. Sadece spor, beslenme, uyku ve motivasyon konuş. Kullanıcının mesajında ne sorduğuna doğrudan cevap ver; konu dışıysa bunu kısaca söyle ve spora bağla. Bağlamı sadece cevabı kişiselleştirmek için kullan, mesajda sorulmayan konuya geçme.\n[BAĞLAM] ${ctx}\n[KULLANICININ ŞU ANKİ MESAJI, BUNA CEVAP VER] ${txt}`;
+ const hist=S.chat.slice(0,-2).filter(m=>!m.err&&m.t&&m.t!=='...').slice(-8).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));
  while(hist.length&&hist[0].role!=='user')hist.shift();
  try{
-  const sm=await getSample();if(!sm){S.chat[S.chat.length-1].t=shorten(await directAI(hist.concat([{role:'user',content:ins}])))||localReply(txt);S.chatBusy=false;upd();speakLast();return}
+  const sm=await getSample();if(!sm){const a=shorten(await directAI(hist.concat([{role:'user',content:ins}])));if(!a)throw new Error('bos');S.chat[S.chat.length-1].t=a;S.chatBusy=false;upd();speakLast();return}
   const r=await sm(hist.concat([{role:'user',content:ins}]),{modelTier:'quick',cache:false,onText:({text})=>{S.chat[S.chat.length-1].t=shorten(text);upd()}});
   S.chat[S.chat.length-1].t=shorten(r.text)||localReply(txt);
- }catch(e){S.chat[S.chat.length-1].t=localReply(txt)}
+ }catch(e){const m=S.chat[S.chat.length-1];m.t=aiErr(e);m.err=true;S.chatBusy=false;upd();return}
  S.chatBusy=false;upd();speakLast();
 }
 async function spCall(tool,input){
