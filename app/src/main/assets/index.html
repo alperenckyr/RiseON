@@ -394,12 +394,15 @@ void main(){
  vec3 N=normalize(vN),V=normalize(vV);float d=clamp(abs(dot(N,V)),0.,1.),rim=pow(1.-d,2.2);
  float lit=.5+.5*dot(N,normalize(vec3(-.45,.7,.55)));
  float w=smoothstep(-.02,.06,vH),bd=smoothstep(-.09,.0,vH)*(1.-smoothstep(.0,.09,vH));
- float core=ln(vU,.7),soft=ln(vU,3.6);
- vec3 deep=mix(vec3(.004,.07,.42),vec3(.55,.10,.01),w),lineC=mix(vec3(.16,.62,1.),vec3(1.,.56,.20),w),hot=mix(vec3(.45,.92,1.),vec3(1.,.84,.55),w);
- vec3 c=deep*(.25+1.35*lit*lit);
+ float core=ln(vU,3.6),soft=ln(vU,7.2);
+ vec3 deep=mix(vec3(.025,.16,.30),vec3(.55,.10,.01),w),lineC=mix(vec3(.10,.46,.68),vec3(1.,.56,.20),w),hot=mix(vec3(.38,.88,1.),vec3(1.,.84,.55),w);
+ vec3 c=deep*(.36+1.05*lit*lit);
  float fc=smoothstep(1.585,1.61,vP.y)*(1.-smoothstep(1.71,1.75,vP.y))*smoothstep(.02,.055,vP.z);
- c+=lineC*(core*(.30+.62*lit)*(1.-.62*fc)+soft*.13*(1.-.5*fc));c+=vec3(.05,.36,.85)*fc*pow(lit,2.6)*.95;
- c+=hot*rim*(.62+.35*core);
+ float scan=1.-smoothstep(.10,.28,abs(fract(vP.y*22.)-.5));
+ float fiber=ln(vU,12.);
+ c+=lineC*(.055*scan*(.55+.45*lit)+.035*fiber*(.5+.5*lit))*(1.-.55*fc);
+ c+=vec3(.05,.36,.85)*fc*pow(lit,2.6)*.95;
+ c+=hot*rim*(.78+.22*fiber);
  c+=vec3(1.,.62,.25)*bd*.35;
  vec2 e=vec2(abs(vP.x)-.029,vP.y-1.669);float eye=step(.05,vP.z)*(1.-smoothstep(.55,1.,length(e/vec2(.0165,.0062))));
  c=mix(c,vec3(.85,1.,1.),eye);
@@ -415,7 +418,7 @@ void main(){
   mesh=new THREE.Mesh(e0,mk({}));mesh.renderOrder=3;
   holoGlow=new THREE.Mesh(e0,new THREE.ShaderMaterial(Object.assign({side:THREE.BackSide,
    vertexShader:'attribute float aK;varying vec3 n,v;varying float k;void main(){k=aK;n=normalMatrix*normal;vec4 mv=modelViewMatrix*vec4(position,1.);float q=mix(1.,.45,max(max(step(.2,abs(position.x))*step(position.y,.93),step(position.y,.12)),step(1.6,position.y)));mv.xyz+=normalize(n)*.020*q;v=-mv.xyz;gl_Position=projectionMatrix*mv;}',
-   fragmentShader:'varying vec3 n,v;varying float k;void main(){if(k<0.)discard;float d=clamp(-dot(normalize(n),normalize(v)),0.,1.);gl_FragColor=vec4(vec3(.02,.22,.85)*pow(d,2.4)*.8,1.);}'},ADD)));holoGlow.renderOrder=4;
+   fragmentShader:'varying vec3 n,v;varying float k;void main(){if(k<0.)discard;float d=clamp(-dot(normalize(n),normalize(v)),0.,1.);gl_FragColor=vec4(vec3(.025,.34,.72)*pow(d,2.4)*.52,1.);}'},ADD)));holoGlow.renderOrder=4;
   holoMir=new THREE.Mesh(e0,mk(Object.assign({side:THREE.BackSide},ADD),{MIR:1}));holoMir.scale.y=-1;holoMir.renderOrder=1;
   /* sahne: parlak panelli zemin + karanlık laboratuvar */
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.ShaderMaterial(Object.assign({extensions:{derivatives:true},
