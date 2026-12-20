@@ -1468,7 +1468,7 @@ document.addEventListener('click',e=>{
   case 'profile':openProfile();break;
   case 'psex':S.P.sex=v;document.querySelectorAll('#psex button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));break;
   case 'pmus':S.P.muscle=+v;document.querySelectorAll('#pmus button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));break;
-  case 'psave':{const P=S.P;const old={sex:S.sex,age:S.age,h:S.h,w:S.w,muscle:S.muscle};S.sex=P.sex;S.age=P.age;S.h=P.h;S.w=P.w;S.muscle=P.muscle;buildBody();$('sheet').hidden=true;toast('Profil kaydedildi, karakter güncellendi',()=>{Object.assign(S,old);buildBody();toast('Profil geri alındı')});break}
+  case 'psave':{const P=S.P;const old={sex:S.sex,age:S.age,h:S.h,w:S.w,muscle:S.muscle};S.sex=P.sex;S.age=P.age;S.h=P.h;S.w=P.w;S.muscle=P.muscle;save();if(S.user&&S.user.id)syncProfile();buildBody();$('sheet').hidden=true;toast('Profil kaydedildi, karakter güncellendi',()=>{Object.assign(S,old);save();if(S.user&&S.user.id)syncProfile();buildBody();toast('Profil geri alındı')});break}
   case 'wkstart':wkStart();renderTrain();break;
   case 'wkpause':S.wk.run=!S.wk.run;tickUI();break;
   case 'wkend':{const old=S.wk,t=old.sec;logAdd('min',Math.round(t/60));S.wk={on:false,run:false,sec:0};S.rest=0;renderTrain();toast('Antrenman bitti: '+fmt(t),()=>{S.wk=old;renderTrain();toast('Süre geri geldi')});break}
@@ -1665,7 +1665,7 @@ function micToggle(){
 function avLabel(){return (S.set.avatar||'🦁')+(S.set.nick?' '+S.set.nick:'')}
 function drawHead(){}
 function avSection(){
- return `<div style="font-size:15px;font-weight:600;margin-bottom:8px">Karakterin</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${AVS.map(a=>`<button class="av ${S.set.avatar===a?'on':''}" data-x="av" data-v="${a}">${a}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-bottom:14px"><input id="avc" maxlength="4" placeholder="Kendi karakterin (emoji / harf)" style="flex:1;min-width:0;background:#0B0C10;border:1px solid #2A2E3A;border-radius:12px;color:#F2F3F5;padding:0 12px;min-height:44px;font:inherit"><input id="nk" maxlength="12" placeholder="Takma ad" value="${esc(S.set.nick||'')}" style="width:42%;background:#0B0C10;border:1px solid #2A2E3A;border-radius:12px;color:#F2F3F5;padding:0 12px;min-height:44px;font:inherit"></div><div style="font-size:15px;font-weight:600;margin-bottom:8px">Ten rengi</div><div style="display:flex;gap:10px;margin-bottom:14px">${SKINS.map((c,i)=>`<button class="av ${(S.skin==null?1:S.skin)===i?'on':''}" data-x="skin" data-v="${i}" style="background:rgb(${c.map(v=>Math.round(v*255)).join(',')});width:44px;height:44px;border-radius:50%"></button>`).join('')}</div>`;
+ return `<div style="font-size:15px;font-weight:600;margin-bottom:8px">Karakterin</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${AVS.map(a=>`<button class="av ${S.set.avatar===a?'on':''}" data-x="av" data-v="${a}">${a}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-bottom:14px"><input id="avc" maxlength="4" placeholder="Kendi karakterin (emoji / harf)" style="flex:1;min-width:0;background:#0B0C10;border:1px solid #2A2E3A;border-radius:12px;color:#F2F3F5;padding:0 12px;min-height:44px;font:inherit"><input id="nk" maxlength="12" placeholder="Takma ad" value="${esc(S.set.nick||'')}" style="width:42%;background:#0B0C10;border:1px solid #2A2E3A;border-radius:12px;color:#F2F3F5;padding:0 12px;min-height:44px;font:inherit"></div>`;
 }
 /* --- bildirim / su --- */
 function notify(title,body){
