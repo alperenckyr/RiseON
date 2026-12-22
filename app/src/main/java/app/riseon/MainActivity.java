@@ -373,6 +373,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (wv != null) wv.evaluateJavascript("try{lmStop(1)}catch(e){}", null);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         checkLock();
